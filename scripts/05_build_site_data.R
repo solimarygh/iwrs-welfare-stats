@@ -8,12 +8,20 @@ snaps <- sort(list.files("data/snapshots", "^queries_.*\\.json$", full.names = T
 if (length(snaps) == 0) stop("No query snapshot found; run scripts/01_publication_counts.R first.")
 run_date <- jsonlite::read_json(snaps[length(snaps)])$run_date
 
-core_path <- "data/processed/core_counts_by_year.csv"
+# Step 16 writes the counts of the papers that Claude's reading kept; when they exist, the page uses them.
+filtered_path <- "data/processed/core_counts_by_year_filtered.csv"
+core_path <- if (file.exists(filtered_path)) filtered_path else "data/processed/core_counts_by_year.csv"
 if (file.exists(core_path)) {
   # the figures on the page are the strict (core) counts; the all-papers denominators come from the API counts
   core <- utils::read.csv(core_path, stringsAsFactors = FALSE)
   data <- build_site_data_core(core, counts, run_date)
-  message("Using the strict (core) counts.")
+  message("Using the strict (core) counts", if (core_path == filtered_path) " filtered by the labels of step 16." else ".")
+  if (core_path == filtered_path && file.exists("data/processed/label_filter.csv")) {
+    lf <- utils::read.csv("data/processed/label_filter.csv")
+    data$meta$labels <- list(by = "Claude", kept = lf$kept, total = lf$core_total, kept_core = lf$kept_core,
+                             doubtful_pending = lf$doubtful_pending, resolved_by_person = lf$resolved_by_person,
+                             agreement_measured = lf$agreement_measured)
+  }
 } else {
   data <- build_site_data(counts, run_date)
   message("core_counts_by_year.csv not found: using the broad counts (upper bound).")

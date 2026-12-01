@@ -1,0 +1,34 @@
+# Keeps, among the core papers, those that Claude's reading put on topic (label 1 or 2).
+# Works from the tracked table data/processed/core_papers.csv (one row per core paper, with the animal groups and
+# themes it matched) and the tracked labels (ids and codes only), so it needs neither the raw records nor the API.
+
+# Adds the label columns. `labels` has openalex_id, relevance, reason_if_0, confidence. `resolved` (optional) has
+# openalex_id and relevance: the decision of a person on a doubtful paper, which replaces the model's label.
+attach_labels <- function(tbl, labels, resolved = NULL) {
+  m <- match(tbl$openalex_id, labels$openalex_id)
+  if (anyNA(m)) stop(sum(is.na(m)), " core papers have no label.", call. = FALSE)
+  tbl$label <- as.character(labels$relevance[m])
+  tbl$label_confidence <- labels$confidence[m]
+  tbl$label_reason <- ifelse(is.na(labels$reason_if_0[m]), "", labels$reason_if_0[m])
+  tbl$label_by <- "claude"
+  if (!is.null(resolved) && nrow(resolved)) {
+    r <- match(tbl$openalex_id, resolved$openalex_id)
+    has <- !is.na(r)
+    tbl$label[has] <- as.character(resolved$relevance[r[has]])
+    tbl$label_by[has] <- "person"
+  }
+  tbl$on_topic <- tbl$label %in% c("1", "2")
+  tbl
+}
+
+# Counts per year in the format of data/processed/core_counts_by_year.csv, from a table of core papers
+# (columns year, taxa and themes, with ";" between values). The BROAD rows are not defined by a table of
+# core papers and are left out.
+core_counts_from_table <- function(tbl, cfg, this_year) {
+  has <- function(col, key) vapply(strsplit(ifelse(is.na(tbl[[col]]), "", tbl[[col]]), ";", fixed = TRUE), function(v) key %in% v, logical(1))
+  rec <- data.frame(year = tbl$year, core_any = rep(TRUE, nrow(tbl)), is_arthropod = has("taxa", "ALL_ARTHROPODS"))
+  for (b in names(cfg$core$states)) rec[[paste0("core_", b)]] <- has("themes", b)
+  for (g in names(cfg$taxa)) rec[[paste0("taxon_", g)]] <- has("taxa", g)
+  out <- core_counts_by_year(rec, cfg, this_year = this_year)
+  out[out$state_block != "BROAD", ]
+}

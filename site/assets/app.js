@@ -564,7 +564,9 @@ function renderPapers() {
   const found = P.items.filter(byTaxon), confirmed = found.filter(it => it.review === '1' || it.review === '2').length;
   $('s-papers').textContent = P.reviewed
     ? `${fmt(found.length)} papers found by the rule, ${tx.label.toLowerCase()}. Read by hand, ${fmt(confirmed)} were confirmed on topic.` + (P.year === partial ? ` ${P.year} is incomplete: counted on ${runDate}.` : '')
-    : `${fmt(rows.length)} paper${rows.length === 1 ? '' : 's'} found by the rule, ${tx.label.toLowerCase()}. This list has not been read yet: it comes from the automatic rule and includes papers that are not about the animals' welfare (for example case reports or uses of an animal name in another sense). It will be reviewed by hand.` + (P.year === partial ? ` ${P.year} is incomplete: counted on ${runDate}.` : '');
+    : D.meta.labels
+      ? `${fmt(rows.length)} paper${rows.length === 1 ? '' : 's'} kept by Claude's reading, ${tx.label.toLowerCase()}. Claude read the title and abstract of every paper the rule found and set aside those not about the animals' sentience, emotion, consciousness, welfare or pain. A person has not yet checked this list, so it can still hold papers that are off topic.`
+      : `${fmt(rows.length)} paper${rows.length === 1 ? '' : 's'} found by the rule, ${tx.label.toLowerCase()}. This list has not been read yet: it comes from the automatic rule and includes papers that are not about the animals' welfare (for example case reports or uses of an animal name in another sense). It will be reviewed by hand.` + (P.year === partial ? ` ${P.year} is incomplete: counted on ${runDate}.` : '');
   const link = it => { const u = safeUrl(it.doi) || safeUrl(it.id); const a = h('a', { href: u || '#', rel: 'noopener', target: '_blank' }); a.textContent = it.title; return u ? a : it.title; };
   $('table-papers').replaceChildren(rows.length
     ? h('div', { class: 'scroll' }, h('table', { class: 'papers-table' },
@@ -611,6 +613,14 @@ function renderPapers() {
     }
   }
   addCsvButtons();
+  const L = D.meta.labels;
+  if (L) {
+    const fmt = n => n.toLocaleString('en-GB');
+    $('notice-text').innerHTML = `<strong>Preliminary.</strong> The broad search and the strict rule retrieved ${fmt(L.total)} papers. Each was then read by Claude (title and abstract, against the labelling guide of the project), which kept ${fmt(L.kept)} as about the animals' sentience, emotion, consciousness, welfare or pain, and set aside the rest (mostly human welfare, venom pharmacology, clinical cases and production studies). ${L.agreement_measured ? 'Agreement with a person reading the same papers was measured.' : 'The agreement with a person reading the same papers has not been measured yet: it will be checked on a random sample, and papers the reader was unsure about are read by a person.'} Until then, treat each number as an approximation.`;
+    $('m-labels').hidden = false;
+    $('m-labels').innerHTML = `<strong>Reading of the papers.</strong> Claude read the title and abstract of the ${fmt(L.total)} papers that pass the strict rule and gave each a label: core (${fmt(L.kept_core)}), indirect (${fmt(L.kept - L.kept_core)}) or not on topic (${fmt(L.total - L.kept)}). Counts and lists use the core and indirect papers. ${fmt(L.doubtful_pending)} papers where the reader had low confidence ${L.resolved_by_person ? `were reviewed by a person (${fmt(L.resolved_by_person)} so far)` : 'are waiting for a person to decide'}. The label of every paper is in the download list.`;
+    const dl = $('dl-labelled'); if (dl) dl.hidden = false;
+  }
   $('m-date').textContent = runDate; $('m-first').textContent = first;
   $('m-partial').textContent = partial
     ? `${partial} is incomplete: it covers papers indexed up to ${runDate}, and the figures marked "so far" will grow until the year ends. The report is rerun at the end of the year. The growth rate uses complete years only.`

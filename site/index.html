@@ -31,7 +31,7 @@
   <p class="lede" id="lede">Papers per year in which an invertebrate animal and sentience, emotion, consciousness, welfare or pain are discussed together, and how that compares with all research on the same animals. Counts come from OpenAlex and are updated each year by rerunning the code.</p>
   <div class="notice" role="note">
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5M12 16.5v.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    <p><strong>Preliminary.</strong> A paper counts when an animal word and a word about sentience, emotion, consciousness, welfare or pain appear within a few words of each other in its title or abstract. A first manual check of a random sample showed that many papers matching this rule are not about the animals' welfare (animal words used as metaphors, venom pharmacology, clinical case reports, consumer studies of insects as food). Two filters were added in response, and a new check will measure the on-topic share. Until then, treat each number as an approximation.</p>
+    <p id="notice-text"><strong>Preliminary.</strong> A paper counts when an animal word and a word about sentience, emotion, consciousness, welfare or pain appear within a few words of each other in its title or abstract. A first manual check of a random sample showed that many papers matching this rule are not about the animals' welfare (animal words used as metaphors, venom pharmacology, clinical case reports, consumer studies of insects as food). Two filters were added in response, and a new check will measure the on-topic share. Until then, treat each number as an approximation.</p>
   </div>
 </section>
 </div>
@@ -168,6 +168,7 @@
       <li><a href="downloads/journals_by_year.csv" download>journals_by_year.csv</a> Papers per year by type of journal.</li>
       <li><a href="downloads/journals_top.csv" download>journals_top.csv</a> The most frequent journals.</li>
       <li id="dl-papers" hidden><a href="downloads/core_papers.csv" download>core_papers.csv</a> Every paper that meets the definition, with title, authors, journal, DOI, animal groups and themes.</li>
+      <li id="dl-labelled" hidden><a href="downloads/core_papers_all_with_labels.csv" download>core_papers_all_with_labels.csv</a> The same list before the reading, with the label of each paper (2 core, 1 indirect, 0 not on topic), the confidence and the reason.</li>
     </ul>
   </section>
 
@@ -178,6 +179,7 @@
       <li><strong>Two steps.</strong> First a broad search retrieves every paper that mentions an animal name (insect, crustacean, cephalopod, bee, shrimp, octopus, <em>Drosophila</em> and about 140 more) and a word about sentience, emotion, consciousness, welfare or pain in its title or abstract. Then a strict rule keeps a paper only when an animal word and one of those words occur within six words of each other, in any order ("insect welfare", "welfare of farmed insects"). The animal must also be the subject: its name is in the title or occurs at least twice in title and abstract. Papers whose main OpenAlex field is far from biology (for example computer science, engineering, business or chemistry) are left out. Only the papers that pass are counted. The lists of words and fields are in <code>config/config.yml</code>.</li>
       <li><strong>Still an approximation.</strong> The strict rule and the two filters remove many papers that merely mention both ideas, and some unrelated ones remain. Counts also miss papers whose abstract is not available (about 5% of all records).</li>
       <li><strong>Share of the literature.</strong> Papers that meet the strict definition divided by all papers that mention the same animal group in the same year, with no condition on sentience or welfare. It corrects for the overall growth of publishing.</li>
+      <li id="m-labels" hidden></li>
       <li id="m-partial"></li>
     </ul>
   </section>

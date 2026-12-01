@@ -82,6 +82,17 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   not need a conversation.
 - The labels are Claude's and the report must say so. The doubtful ones (? or low confidence) are read by people.
 
+## 2026-12-01 The page shows the papers that Claude's reading kept (provisional)
+- At the author's request the page was published with what exists: of the 1,225 core papers, the 501 labelled 1 or 2 by Claude
+  (353 core, 148 indirect) are counted and listed; the 724 labelled 0 are not. Script 16 does it from tracked files only.
+- Provisional on the page, in its notice and in the method section, because the agreement with a person has not been measured and
+  the 42 papers where the reader had low confidence (37 of them labelled 1) have not been decided by a person. They are counted
+  with the label Claude gave. Their decisions go to `data/validation/doubtful_resolved.csv` and script 16 applies them.
+- The unfiltered core stays in `data/processed/core_counts_by_year.csv` and `core_papers.csv`; every paper's label is in the download
+  `core_papers_all_with_labels.csv`.
+- Agreement measure: a random subsample of 220 of the 460 papers of the fresh sample, labelled by the author without seeing
+  Claude's labels; Claude labels all 460 blind.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
