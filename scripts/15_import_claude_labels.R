@@ -18,7 +18,7 @@ if (set == "core") {
   sheet <- utils::read.csv(path, stringsAsFactors = FALSE, encoding = "UTF-8", colClasses = "character")
   hum <- read_labels(path); use <- hum$status == "ok" & hum$relevance %in% c("0", "1", "2")
   papers <- sheet[use, ]; papers$human <- hum$relevance[use]
-  lab <- read_claude_labels(sprintf("data/validation/claude_labels_sample%s.csv", rnd), papers, allow_extra = TRUE)   # the file has all the papers; the comparison uses those you labelled 0, 1 or 2
+  lab <- read_claude_labels(sprintf("data/validation/claude_labels_sample%s.csv", sub("s$", "", rnd)), papers, allow_extra = TRUE)   # the file has all the papers; the comparison uses those you labelled 0, 1 or 2
   message(sprintf("%d papers labelled by you and by Claude.", nrow(papers)))
   report_llm_vs_human(papers, lab, llm, rnd)
 } else stop("READ_SET must be core or sample.", call. = FALSE)

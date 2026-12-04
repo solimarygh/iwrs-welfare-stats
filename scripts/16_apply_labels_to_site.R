@@ -40,7 +40,7 @@ doubtful <- tbl$label_confidence == "low" & tbl$label_by == "claude"
 sm <- data.frame(core_total = nrow(tbl), kept = nrow(kept), not_on_topic = sum(!tbl$on_topic),
                  kept_core = sum(tbl$label == "2"), kept_indirect = sum(tbl$label == "1"),
                  doubtful_pending = sum(doubtful), resolved_by_person = sum(tbl$label_by == "person"),
-                 agreement_measured = file.exists("data/validation/llm_labels_sample_2.csv"))
+                 agreement_measured = any(file.exists(sprintf("data/validation/llm_labels_sample%s.csv", c("_2", "_2s")))))
 utils::write.csv(sm, "data/processed/label_filter.csv", row.names = FALSE)
 print(sm)
 

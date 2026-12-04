@@ -45,3 +45,18 @@ b <- ev$by_block; w <- b[b$variant=="field and subject" & b$block=="welfare",]
 stopifnot(abs(w$papers_kept - 20) < 1e-9, abs(w$share_on_topic - 1) < 1e-9, abs(w$on_topic_kept - 1) < 1e-9)
 n <- b[b$variant=="no filter" & b$block=="ALL",]; stopifnot(abs(n$share_on_topic - 3/6) < 1e-9)
 cat("test_validation.R: all checks passed\n")
+
+# subsample of the fresh sample: every cell keeps a paper, size is exact, weights recover the cell size, reproducible
+source("R/sampling.R")
+set.seed(1)
+cells <- expand.grid(stratum_block = c("welfare", "sentience", "broad_only"), primary_taxon = c("insects", "crustaceans", "none"), stringsAsFactors = FALSE)
+cells$stratum_N <- c(500, 200, 900, 40, 30, 10, 300, 12, 1); cells$k <- c(20, 12, 30, 8, 6, 3, 25, 4, 1)
+ids <- cells[rep(seq_len(nrow(cells)), cells$k), ]; ids$openalex_id <- paste0("W", seq_len(nrow(ids)))
+sb <- draw_subsample(ids, 55, 7)
+stopifnot(nrow(sb) == 55, !anyDuplicated(sb$openalex_id), all(sb$openalex_id %in% ids$openalex_id),
+          identical(sb$openalex_id, draw_subsample(ids, 55, 7)$openalex_id))
+cell_all <- paste(ids$stratum_block, ids$primary_taxon); cell_sb <- paste(sb$stratum_block, sb$primary_taxon)
+stopifnot(setequal(cell_all, cell_sb), all(table(cell_sb)[cell_sb] == sb$stratum_n),
+          all(abs(sb$weight * sb$stratum_n - sb$stratum_N) < 1e-9))
+stopifnot(inherits(try(draw_subsample(ids, 5, 7), silent = TRUE), "try-error"), inherits(try(draw_subsample(ids, nrow(ids), 7), silent = TRUE), "try-error"))
+cat("subsample: ok\n")

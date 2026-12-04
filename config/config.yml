@@ -122,6 +122,9 @@ sampling_round2:
   seed: 2027
   exclude_ids: "data/validation/sample_ids.csv"
   suffix: "_2"
+  # A subsample of the 460 for the author to label by hand (script 03c); Claude labels all 460 blind. Its sheet and ids
+  # carry the suffix of the round plus "s" (_2s): Sys.setenv(VALIDATION_ROUND = "_2s") reads her labels with script 04.
+  subsample: {n: 220, seed: 2028}
 
 
 # ---------------------------------------------------------------------------

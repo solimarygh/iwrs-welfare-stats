@@ -66,3 +66,30 @@ exclude_sampled <- function(rec, ids_path) {
   done <- utils::read.csv(ids_path, stringsAsFactors = FALSE)$openalex_id
   rec[!rec$openalex_id %in% done, , drop = FALSE]
 }
+
+# A random subsample of a labelled-by-hand sample, stratified like the sample itself (stratum_block x primary_taxon,
+# the cells whose size the estimator uses as weight). Every cell keeps at least one paper, so no cell drops out of the
+# estimate; the remaining places are shared in proportion to cell size (largest remainders), never above the cell size.
+# `ids` is the sample_ids table of the sample; returns the ids of the subsample with stratum_n and weight of the subsample.
+draw_subsample <- function(ids, n, seed) {
+  cell <- paste(ids$stratum_block, ids$primary_taxon)
+  size <- table(cell); size <- setNames(as.integer(size), names(size))
+  if (n < length(size)) stop("A subsample of ", n, " cannot hold one paper of each of the ", length(size), " cells.", call. = FALSE)
+  if (n >= nrow(ids)) stop("The subsample must be smaller than the sample (", nrow(ids), ").", call. = FALSE)
+  target <- size * n / sum(size)
+  alloc <- pmin(size, pmax(1L, floor(target)))
+  while (sum(alloc) > n) {                       # the floor of 1 can overshoot: take from the cell most above its target
+    k <- names(which.max(ifelse(alloc > 1L, alloc - target, -Inf))); alloc[k] <- alloc[k] - 1L
+  }
+  while (sum(alloc) < n) {                       # largest remainder first
+    open <- names(size)[alloc < size]
+    k <- open[which.max((target - alloc)[open])]; alloc[k] <- alloc[k] + 1L
+  }
+  set.seed(seed)
+  keep <- unlist(lapply(names(size), function(g) { i <- which(cell == g); i[sample.int(length(i), alloc[[g]])] }))
+  out <- ids[sort(keep), , drop = FALSE]
+  g <- paste(out$stratum_block, out$primary_taxon)
+  out$stratum_n <- as.integer(alloc[g]); out$weight <- out$stratum_N / out$stratum_n
+  out$seed_sub <- seed
+  out
+}
