@@ -75,9 +75,15 @@ code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; background: 
 .intro-bg { background: linear-gradient(180deg, var(--tint), transparent 90%); }
 .intro { padding-top: 28px; padding-bottom: 28px; }
 .eyebrow { margin: 0 0 14px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
-h1 { margin: 0; font-weight: 650; letter-spacing: -.02em; line-height: 1.12; font-size: clamp(28px, 4.6vw, 48px); max-width: 22ch; text-wrap: balance; }
+h1 { margin: 0; font-weight: 650; letter-spacing: -.02em; line-height: 1.12; font-size: clamp(28px, 4.6vw, 48px); max-width: 34ch; text-wrap: balance; }
 .lede { margin: 18px 0 0; max-width: 62ch; color: var(--ink-2); font-size: 18px; text-wrap: pretty; }
 .notice { margin-top: 24px; display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); max-width: 76ch; color: var(--ink-2); }
+/* the two opening paragraphs sit side by side when there is room, so the width of the page is used */
+@media (min-width: 960px) {
+  .intro-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px 36px; align-items: start; }
+  .intro-grid .lede { max-width: none; font-size: 17px; }
+  .intro-grid .notice { margin-top: 18px; max-width: none; }
+}
 .notice svg { flex: none; margin-top: 2px; color: var(--muted); }
 .notice p { margin: 0; font-size: 14.5px; }
 .notice strong { color: var(--ink); }
