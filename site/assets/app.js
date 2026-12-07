@@ -428,8 +428,8 @@ function renderJournals(years, tx) {
   const tot = Object.fromEntries(J.groups.map(g => [g.key, 0]));
   J.rows.filter(r => r.taxon === st.taxon && inRange(r.year)).forEach(r => { tot[r.group] += r.n; });
   const all = Object.values(tot).reduce((a, b) => a + b, 0);
-  $('s-journals').textContent = `${tx.label}, ${years[0]}\u2013${years[years.length - 1]}. Core papers only (${fmt(all)}), by group of journal.`;
-  $('note-journals').textContent = 'Groups are defined by journal name (see config/config.yml) and can be edited. A group such as medicine and toxicology often signals matches that are not about the animals\u2019 welfare.';
+  $('s-journals').textContent = `${tx.label}, ${years[0]}\u2013${years[years.length - 1]}. Core papers only (${fmt(all)}), by group of journal: journals of a similar field, such as animal welfare and behaviour or entomology.`;
+  $('note-journals').textContent = 'A group of journal is a set of journals from a similar field. We place each journal in a group by its name, using the lists in config/config.yml, and a paper counts in the group of the journal where it was published. For example, Animal Sentience and Animals are in \u201cAnimal welfare and behaviour\u201d, and Scientific Reports and PLoS ONE are in \u201cOpen-access megajournals\u201d. Journals that match no list are counted as \u201cOther journals\u201d. A group such as medicine, toxicology and pharmacology often signals matches that are not about the animals\u2019 welfare.';
   const rows = J.groups.map(g => ({ key: g.key, label: lab[g.key], short: lab[g.key], value: tot[g.key], share: all ? 100 * tot[g.key] / all : 0,
     color: g.key === 'other' ? 'var(--other)' : 'var(--s1)', dim: false })).sort((a, b) => (a.key === 'other') - (b.key === 'other') || b.value - a.value);
   drawBars($('chart-journals'), { rows, aria: `Core papers by group of journal for ${tx.label}.`, valueLabel: 'Core papers', shareLabel: 'Share of core papers' });
