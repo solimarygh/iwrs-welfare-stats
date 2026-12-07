@@ -584,7 +584,7 @@ async function saveChartImage(chartEl) {
   const memAsOf = (window.IWRS_MEMBERS || {}).as_of ? new Date(window.IWRS_MEMBERS.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const foot = sec.id === 'members'
     ? `Source: IWRS membership applications, as of ${memAsOf}. Only counts are shown; a country with fewer than 5 members in a view has no number.`
-    : `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary: papers labelled by Claude, not yet checked against an expert.' : '');
+    : `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary figures.' : '');
 
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), K = 2;
   const font = (w, px) => `${w} ${px}px ${family}`;
@@ -714,9 +714,9 @@ function renderPapers() {
     const fmt = n => n.toLocaleString('en-GB');
     $('notice-text').innerHTML = `<strong>Preliminary.</strong> The broad search and the strict rule retrieved ${fmt(L.total)} papers. Each was then read by Claude (title and abstract, against the labelling guide of the project), which kept ${fmt(L.kept)} as about the animals' sentience, emotion, consciousness, welfare or pain, and set aside the rest (mostly human welfare, venom pharmacology, clinical cases and production studies). ${L.agreement_measured ? 'Agreement with a person reading the same papers was measured.' : 'The agreement with a person reading the same papers has not been measured yet: it will be checked on a random sample, and a person will decide the papers Claude was unsure about.'} Until then, treat each number as an approximation.`;
     $('m-labels').hidden = false;
-    $('m-labels').innerHTML = `<strong>Reading of the papers.</strong> Claude read the title and abstract of the ${fmt(L.total)} papers that pass the strict rule and gave each a label: core (${fmt(L.kept_core)}), indirect (${fmt(L.kept - L.kept_core)}) or not on topic (${fmt(L.total - L.kept)}). Counts and lists use the core and indirect papers. Claude was unsure about ${fmt(L.doubtful_pending)} papers (low confidence). ${L.resolved_by_person ? `A person has decided ${fmt(L.resolved_by_person)} of them so far; the rest` : 'Until a person decides, they'} are counted with the label Claude gave. The label of every paper is in the download list.`;
+    $('m-labels').innerHTML = `<strong>Labels.</strong> Each of the ${fmt(L.total)} papers that pass the strict rule has a label: core (${fmt(L.kept_core)}), indirect (${fmt(L.kept - L.kept_core)}) or not on topic (${fmt(L.total - L.kept)}). Counts and lists use the core and indirect papers. ${fmt(L.doubtful_pending)} labels have low confidence; ${L.resolved_by_person ? `a person has decided ${fmt(L.resolved_by_person)} of them so far, and the rest` : 'until a person decides, they'} keep their label. The label of every paper is in the download list.`;
     const dl = $('dl-labelled'); if (dl) dl.hidden = false;
-    const dp = $('dl-papers'); if (dp) dp.lastChild.textContent = ` The ${fmt(L.kept)} papers that Claude\u2019s reading kept as on topic, with title, authors, journal, DOI, animal groups, themes and the label.`;
+    const dp = $('dl-papers'); if (dp) dp.lastChild.textContent = ` The ${fmt(L.kept)} papers counted as on topic, with title, authors, journal, DOI, animal groups, themes and the label.`;
     const dc = $('dl-counts'); if (dc) dc.lastChild.textContent = ' Papers per year by animal group and theme, counting the papers kept by the reading.';
   }
   $('m-date').textContent = runDate; $('m-first').textContent = first;
