@@ -166,9 +166,9 @@
     <h2 id="t-downloads">Download the data</h2>
     <p class="sub">Aggregated counts and the list of papers, as CSV files. Abstracts are not included: they belong to the publishers. Each table on this page also has its own download button.</p>
     <ul class="downloads">
-      <li><a href="downloads/core_counts_by_year.csv" download>core_counts_by_year.csv</a> Papers per year by animal group and theme.</li>
-      <li><a href="downloads/journals_by_year.csv" download>journals_by_year.csv</a> Papers per year by type of journal.</li>
-      <li><a href="downloads/journals_top.csv" download>journals_top.csv</a> The most frequent journals.</li>
+      <li id="dl-counts"><a href="downloads/core_counts_by_year.csv" download>core_counts_by_year.csv</a> Papers per year by animal group and theme.</li>
+      <li><a href="downloads/journals_by_year.csv" download>journals_by_year.csv</a> Papers per year by animal group and group of journal.</li>
+      <li><a href="downloads/journals_top.csv" download>journals_top.csv</a> The most frequent journals, with their group of journal.</li>
       <li id="dl-papers" hidden><a href="downloads/core_papers.csv" download>core_papers.csv</a> Every paper that meets the definition, with title, authors, journal, DOI, animal groups and themes.</li>
       <li id="dl-labelled" hidden><a href="downloads/core_papers_all_with_labels.csv" download>core_papers_all_with_labels.csv</a> The same list before the reading, with the label of each paper (2 core, 1 indirect, 0 not on topic), the confidence and the reason.</li>
     </ul>
@@ -178,9 +178,9 @@
     <h2 id="t-method">How the numbers are made</h2>
     <ul>
       <li><strong>Source.</strong> OpenAlex, queried on <span id="m-date"></span>. Journal articles and reviews, from <span id="m-first"></span> onward.</li>
-      <li><strong>Two steps.</strong> First a broad search retrieves every paper that mentions an animal name (insect, crustacean, cephalopod, bee, shrimp, octopus, <em>Drosophila</em> and about 140 more) and a word about sentience, emotion, consciousness, welfare or pain in its title or abstract. Then a strict rule keeps a paper only when an animal word and one of those words occur within six words of each other, in any order ("insect welfare", "welfare of farmed insects"). The animal must also be the subject: its name is in the title or occurs at least twice in title and abstract. Papers whose main OpenAlex field is far from biology (for example computer science, engineering, business or chemistry) are left out. Only the papers that pass are counted. The lists of words and fields are in <code>config/config.yml</code>.</li>
-      <li><strong>Still an approximation.</strong> The strict rule and the two filters remove many papers that merely mention both ideas, and some unrelated ones remain. Counts also miss papers whose abstract is not available (about 5% of all records).</li>
-      <li><strong>Share of the literature.</strong> Papers that meet the strict definition divided by all papers that mention the same animal group in the same year, with no condition on sentience or welfare. It corrects for the overall growth of publishing.</li>
+      <li><strong>Search and rules.</strong> First a broad search retrieves every paper that mentions an animal name (insect, crustacean, cephalopod, bee, shrimp, octopus, <em>Drosophila</em> and about 140 more) and a word about sentience, emotion, consciousness, welfare or pain in its title or abstract. Then a strict rule keeps a paper only when an animal word and one of those words occur within six words of each other, in any order ("insect welfare", "welfare of farmed insects"). The animal must also be the subject: its name is in the title or occurs at least twice in title and abstract. Papers whose main OpenAlex field is far from biology (for example computer science, engineering, business or chemistry) are left out. Only the papers that pass are counted. The lists of words and fields are in <code>config/config.yml</code>.</li>
+      <li><strong>Still an approximation.</strong> The strict rule, the two filters and the reading remove many papers that merely mention both ideas, but some unrelated papers can remain and some relevant ones can be missing. Counts also miss papers whose abstract is not available (about 5% of all records).</li>
+      <li><strong>Share of the literature.</strong> Papers counted as on topic divided by all papers that mention the same animal group in the same year, with no condition on sentience or welfare. It corrects for the overall growth of publishing.</li>
       <li id="m-labels" hidden></li>
       <li id="m-partial"></li>
     </ul>

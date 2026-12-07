@@ -136,6 +136,9 @@ While `site/events.js` holds no data, the section shows the four panels with **i
 labelled as such: a notice that says "IN PREPARATION ... invented ... not real data", "Example data"
 in each panel subtitle, an EXAMPLE DATA watermark on each chart and a note in the chart descriptions.
 `scripts/08_build_events_data.R` replaces them with the entries IWRS reports; nothing else changes.
+The section covers the report year only (2026, "so far" while the year is partial): each panel is a bar chart of
+the entries of that year by category, and the list below it holds the entries of that year. The counts file keeps
+every year, so the same data can serve another year's report.
 
 ### Look and logo
 

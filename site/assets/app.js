@@ -272,7 +272,7 @@ function render() {
   tile(`Largest theme in ${headY}${part ? ' so far' : ''}`, top.x.label, `${fmt(top.n)} papers (themes overlap)`, yrsToEnd.map(y => val(st.taxon, top.x.key, y)));
 
   // trend chart
-  $('s-trend').textContent = `${tx.label}. Journal articles and reviews that meet the strict definition.` +
+  $('s-trend').textContent = `${tx.label}. Journal articles and reviews counted as on topic.` +
     (r.to === partial ? ` ${partial} is partial (counted on ${runDate}).` : '');
   drawLines($('chart-trend'), { years, series: [{ label: 'Papers', slot: 1, values: counts }], partialYear: partial,
     fmtVal: fmt, animate: st.animate,
@@ -431,7 +431,7 @@ function renderJournals(years, tx) {
   const tot = Object.fromEntries(J.groups.map(g => [g.key, 0]));
   J.rows.filter(r => r.taxon === st.taxon && inRange(r.year)).forEach(r => { tot[r.group] += r.n; });
   const all = Object.values(tot).reduce((a, b) => a + b, 0);
-  $('s-journals').textContent = `${tx.label}, ${years[0]}\u2013${years[years.length - 1]}. Core papers only (${fmt(all)}), by group of journal: journals of a similar field, such as animal welfare and behaviour or entomology.`;
+  $('s-journals').textContent = `${tx.label}, ${years[0]}\u2013${years[years.length - 1]}. Papers counted as on topic (${fmt(all)}), by group of journal: journals of a similar field, such as animal welfare and behaviour or entomology.`;
   $('note-journals').textContent = 'A group of journal is a set of journals from a similar field. We place each journal in a group by its name, using the lists in config/config.yml, and a paper counts in the group of the journal where it was published. For example, Animal Sentience and Animals are in \u201cAnimal welfare and behaviour\u201d, and Scientific Reports and PLoS ONE are in \u201cOpen-access megajournals\u201d. Journals that match no list are counted as \u201cOther journals\u201d. A group such as medicine, toxicology and pharmacology often signals matches that are not about the animals\u2019 welfare.';
   const yidx = J.years.map((y, i) => inRange(y) ? i : -1).filter(i => i >= 0);
   const namesOf = key => {
@@ -441,67 +441,33 @@ function renderJournals(years, tx) {
   };
   const rows = J.groups.map(g => ({ key: g.key, label: lab[g.key], short: lab[g.key], value: tot[g.key], share: all ? 100 * tot[g.key] / all : 0,
     ...namesOf(g.key), color: g.key === 'other' ? 'var(--other)' : 'var(--s1)', dim: false })).sort((a, b) => (a.key === 'other') - (b.key === 'other') || b.value - a.value);
-  drawBars($('chart-journals'), { rows, aria: `Core papers by group of journal for ${tx.label}.`, valueLabel: 'Core papers', shareLabel: 'Share of core papers' });
-  $('table-journals').replaceChildren(table(['Group of journal', 'Core papers', 'Share'], rows.map(r => [r.label, fmt(r.value), r.share.toFixed(1) + '%'])));
+  drawBars($('chart-journals'), { rows, aria: `Papers by group of journal for ${tx.label}.`, valueLabel: 'Papers', shareLabel: 'Share of papers' });
+  $('table-journals').replaceChildren(table(['Group of journal', 'Papers', 'Share'], rows.map(r => [r.label, fmt(r.value), r.share.toFixed(1) + '%'])));
   const idx = J.years.map((y, i) => inRange(y) ? i : -1).filter(i => i >= 0);
   const top = ((J.top || {})[st.taxon] || []).map(t => ({ ...t, n: idx.reduce((a, i) => a + (t.counts[i] || 0), 0) }))
     .filter(t => t.n > 0).sort((a, b) => b.n - a.n).slice(0, 10);
-  $('table-journals-top').replaceChildren(top.length ? table(['Journal', 'Group', 'Core papers'], top.map(t => [t.journal, lab[t.group], fmt(t.n)])) : h('p', { class: 'note', text: 'No journal has enough papers in this selection.' }));
+  $('table-journals-top').replaceChildren(top.length ? table(['Journal', 'Group', 'Papers'], top.map(t => [t.journal, lab[t.group], fmt(t.n)])) : h('p', { class: 'note', text: 'No journal has enough papers in this selection.' }));
 }
 
 
 /* ---------- events and theses (counts reported by IWRS; not scoped by the filters) ---------- */
-function drawColumns(host, o) {
-  host.replaceChildren();
-  const W = Math.max(host.clientWidth, 240), H = 190, m = { t: 10, r: 6, b: 24, l: 30 };
-  const n = o.years.length, iw = W - m.l - m.r, ih = H - m.t - m.b, band = iw / n;
-  const totals = o.years.map((_, i) => o.series.reduce((a, se) => a + se.values[i], 0));
-  const mx = Math.max(...totals, 1), step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(x => Math.ceil(mx / x) <= 4) || 1000;
-  const top = step * Math.ceil(mx / step), Y = v => m.t + ih - (v / top) * ih, bw = Math.min(22, band * 0.62);
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': o.aria }, host);
-  for (let t = 0; t <= top; t += step) {
-    s('line', { class: 'grid', x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t) }, svg);
-    s('text', { class: 'tick', x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(t);
-  }
-  s('line', { class: 'axis', x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0) }, svg);
-  const every = band < 30 ? 2 : 1;
-  o.years.forEach((y, i) => { if ((n - 1 - i) % every === 0) s('text', { class: 'tick', x: m.l + band * (i + 0.5), y: H - 7, 'text-anchor': 'middle' }, svg).textContent = String(y).slice(every > 1 ? 2 : 0); });
-  const tip = makeTip(host);
-  o.years.forEach((y, i) => {
-    const cx = m.l + band * (i + 0.5); let acc = 0; const segs = [];
-    o.series.forEach(se => { const v = se.values[i]; if (!v) return;
-      const y1 = Y(acc + v), h = Y(acc) - y1 - (acc ? 2 : 0);               // 2px gap between segments
-      segs.push(s('rect', { class: 'col', x: cx - bw / 2, y: y1, width: bw, height: Math.max(h, 1), rx: 2, style: `fill:var(--s${se.slot})` }, svg)); acc += v; });
-    const hit = s('rect', { class: 'bar-hit', x: m.l + band * i, y: m.t, width: band, height: ih + 14, tabindex: 0, role: 'img',
-      'aria-label': `${y}: ${totals[i]}` }, svg);
-    const on = () => { segs.forEach(r => r.classList.add('hot'));
-      tip.show([h('p', { class: 'tip-head', text: String(y) }), ...o.series.filter(se => se.values[i]).map(se => h('div', { class: 'tip-row' },
-        h('span', { class: 'tip-key', style: `border-color:var(--s${se.slot})` }), h('span', { class: 'tip-name', text: se.label }), h('span', { class: 'tip-val', text: String(se.values[i]) }))),
-        ...(totals[i] ? [] : [h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: 'None reported' }))])], cx, m.t, svg.getBoundingClientRect().width / W || 1); };
-    const off = () => { segs.forEach(r => r.classList.remove('hot')); tip.hide(); };
-    hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off); hit.addEventListener('focus', on); hit.addEventListener('blur', off);
-  });
-}
-
-// While IWRS has not sent its list, the section shows the finished layout with INVENTED numbers,
-// labelled everywhere as example data (notice, panel subtitles, watermark, chart descriptions).
-function exampleEvents(years) {
-  const rows = keys => keys.flatMap((key, k) => years.map((year, i) => ({ key, year, n: Math.max(0, ((i * 3 + k * 5) % 7) - 2) + (i > 6 ? 1 : 0) })));
-  return { years, as_of: runDate, items: [],
-    talks: rows(['ESA annual meeting', 'International Congress of Entomology', 'Insects as Food and Feed (IAFF)', 'Other major conference']),
-    sessions: rows(['Symposium', 'Workshop', 'Panel']), events: rows(['Symposium', 'Workshop', 'Panel', 'Other event']),
-    theses: rows(['PhD', "Master's"]) };
+// The section covers the report year only (2026). While IWRS has not sent its list, it shows the finished layout
+// with INVENTED numbers, labelled everywhere as example data (notice, panel subtitles, watermark, chart descriptions).
+function exampleEvents(year) {
+  const rows = (keys, ns) => keys.map((key, k) => ({ key, year, n: ns[k] }));
+  return { years: [year], as_of: runDate, items: [],
+    talks: rows(['ESA annual meeting', 'International Congress of Entomology', 'Insects as Food and Feed (IAFF)', 'Other major conference'], [5, 2, 3, 1]),
+    sessions: rows(['Symposium', 'Workshop', 'Panel'], [2, 3, 1]), events: rows(['Symposium', 'Workshop', 'Panel', 'Other event'], [3, 4, 2, 1]),
+    theses: rows(['PhD', "Master's"], [6, 4]) };
 }
 
 function renderEvents() {
+  const year = partial || D.meta.last_year, yearText = partial ? `${year} so far` : String(year);
   let E = window.IWRS_EVENTS, mode = 'real';
   const sec = $('events');
-  if (!E || !E.years) {
-    const yrs = []; for (let y = first; y <= lastComplete; y++) yrs.push(y);
-    mode = 'example';
-    E = exampleEvents(yrs);
-  }
+  if (!E || !E.years) { mode = 'example'; E = exampleEvents(year); }
   sec.hidden = false;
+  $('t-events').textContent = `Talks, symposia, events and theses, ${yearText}`;
   const panels = [
     { title: 'Talks at major conferences', data: E.talks, keys: ['ESA annual meeting', 'International Congress of Entomology', 'Insects as Food and Feed (IAFF)', 'Other major conference', 'Not applicable'], rename: { 'Not applicable': 'Series not stated' } },
     { title: 'Symposia, workshops and panels at major conferences', data: E.sessions, keys: ['Symposium', 'Workshop', 'Panel'] },
@@ -509,30 +475,32 @@ function renderEvents() {
     { title: 'Theses', data: E.theses, keys: ['PhD', "Master's"] }];
   const grid = $('events-grid'); grid.replaceChildren();
   const jobs = [];
-  panels.forEach((p, k) => {
-    const series = p.keys.map((key, i) => ({ label: (p.rename || {})[key] || key, slot: i + 1,
-      values: E.years.map(y => p.data.filter(r => r.key === key && r.year === y).reduce((a, r) => a + r.n, 0)) })).filter(se => se.values.some(v => v > 0));
-    const total = series.reduce((a, se) => a + se.values.reduce((x, y) => x + y, 0), 0);
-    const host = h('div', { class: 'chart' }), legend = h('ul', { class: 'legend' });
-    series.forEach(se => legend.append(h('li', {}, h('span', {}, h('span', { class: 'sw', style: `--c:var(--s${se.slot})` }), se.label))));
+  panels.forEach(p => {
+    const cats = p.keys.map((key, i) => ({ label: (p.rename || {})[key] || key, slot: i + 1,
+      value: p.data.filter(r => r.key === key && r.year === year).reduce((a, r) => a + r.n, 0) })).filter(c => c.value > 0);
+    const total = cats.reduce((a, c) => a + c.value, 0);
+    const host = h('div', { class: 'chart' });
     grid.append(h('div', { class: 'panel' }, h('h3', { text: p.title }),
-      h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${fmt(total)} in ${E.years[0]}\u2013${E.years[E.years.length - 1]}` }), series.length > 1 ? legend : '',
+      h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${fmt(total)} in ${yearText}` }),
       total ? host : h('p', { class: 'empty', text: 'No entries yet.' })));
-    if (total) jobs.push(() => drawColumns(host, { years: E.years, series, aria: `${p.title} per year: ${fmt(total)} in total.${mode === 'example' ? ' Example data, invented, not real.' : ''}` }));
+    if (total) jobs.push(() => drawBars(host, { rows: cats.sort((a, b) => b.value - a.value).map(c => ({ key: c.label, label: c.label, short: c.label, value: c.value,
+        share: 100 * c.value / total, color: `var(--s${c.slot})`, dim: false })),
+      valueLabel: 'Entries', shareLabel: 'Share of this list',
+      aria: `${p.title} in ${yearText}: ${fmt(total)} in total.${mode === 'example' ? ' Example data, invented, not real.' : ''}` }));
   });
   jobs.forEach(f => f());                       // measured now, when the grid has its final columns
   sec.classList.toggle('example', mode === 'example');
   if (mode === 'example') {
-    $('s-events').textContent = 'IN PREPARATION. IWRS is compiling the list of talks, symposia, workshops, events and theses. The numbers below are invented to show how this section will look. They are not real data.';
+    $('s-events').textContent = `IN PREPARATION. IWRS is compiling the list of talks, symposia, workshops, events and theses of ${year}. The numbers below are invented to show how this section will look. They are not real data.`;
     $('note-events').textContent = 'Invented numbers, for the layout only. They will be replaced by the entries that IWRS reports.';
     document.querySelector('#events .table-view').hidden = true;
     return;
   }
   document.querySelector('#events .table-view').hidden = false;
   const asOf = new Date(E.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  $('s-events').textContent = `Entries compiled by IWRS, as of ${asOf}. Only items on invertebrate welfare or sentience are counted. This section does not change with the filters above.`;
+  $('s-events').textContent = `Entries of ${year} compiled by IWRS, as of ${asOf}. Only items on invertebrate welfare or sentience are counted. This section does not change with the filters above.`;
   $('note-events').textContent = 'These numbers come from a curated list, not from a database: they are a minimum, because items that nobody reported are missing.';
-  const items = [...(E.items || [])].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+  const items = (E.items || []).filter(it => it.year === year).sort((a, b) => a.title.localeCompare(b.title));
   $('table-events').replaceChildren(table(['Year', 'Type', 'Event or institution', 'Title'], items.map(it => [it.year, it.type, it.name, it.title]))
   );
   // titles become links when the entry has a public address
@@ -724,6 +692,8 @@ function renderPapers() {
     $('m-labels').hidden = false;
     $('m-labels').innerHTML = `<strong>Reading of the papers.</strong> Claude read the title and abstract of the ${fmt(L.total)} papers that pass the strict rule and gave each a label: core (${fmt(L.kept_core)}), indirect (${fmt(L.kept - L.kept_core)}) or not on topic (${fmt(L.total - L.kept)}). Counts and lists use the core and indirect papers. Claude was unsure about ${fmt(L.doubtful_pending)} papers (low confidence). ${L.resolved_by_person ? `A person has decided ${fmt(L.resolved_by_person)} of them so far; the rest` : 'Until a person decides, they'} are counted with the label Claude gave. The label of every paper is in the download list.`;
     const dl = $('dl-labelled'); if (dl) dl.hidden = false;
+    const dp = $('dl-papers'); if (dp) dp.lastChild.textContent = ` The ${fmt(L.kept)} papers that Claude\u2019s reading kept as on topic, with title, authors, journal, DOI, animal groups, themes and the label.`;
+    const dc = $('dl-counts'); if (dc) dc.lastChild.textContent = ' Papers per year by animal group and theme, counting the papers kept by the reading.';
   }
   $('m-date').textContent = runDate; $('m-first').textContent = first;
   $('m-partial').textContent = partial

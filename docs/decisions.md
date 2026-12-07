@@ -93,6 +93,12 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 - Agreement measure: a random subsample of 140 of the 460 papers of the fresh sample, labelled by the author without seeing
   Claude's labels; Claude labels all 460 blind.
 
+## 2026-12-07 The events and theses section covers the report year only
+- The section shows the entries of 2026 ("so far" while the year is partial), as bars by category, and no longer a series
+  2016 to 2025. The example numbers are invented for 2026 and labelled as such. `site/events.js` still holds every year.
+- Audit of the published files against the 501 papers kept by the reading: every download, `site/data.js`, `site/papers.js`
+  and `site/journals.js` agree with them (per year, per animal group and theme, per journal).
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
