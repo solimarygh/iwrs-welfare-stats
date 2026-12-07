@@ -253,13 +253,15 @@ function render() {
   // tiles
   const tiles = $('tiles'); tiles.replaceChildren();
   const yrsToEnd = years.filter(y => y <= endY);
-  const tile = (label, value, delta, vals) => tiles.append(h('div', { class: 'tile' },
+  const tile = (label, value, delta, vals, note) => tiles.append(h('div', { class: 'tile' },
     h('p', { class: 'tile-label', text: label }), h('p', { class: 'tile-value', text: value }),
-    h('p', { class: 'tile-delta', text: delta }), vals ? sparkline(vals, vals.length - 1) : ''));
+    h('p', { class: 'tile-delta', text: delta }), note ? h('p', { class: 'tile-delta', text: note }) : '', vals ? sparkline(vals, vals.length - 1) : ''));
+  const group = tx.label.toLowerCase().replace(/^all /, '');
   const d = share(endY) - share(startY);
-  tile(part ? `Share of ${tx.label.toLowerCase()} literature, ${headY} so far` : `Share of ${tx.label.toLowerCase()} literature`, share(headY).toFixed(2) + '%',
-    part ? `${share(endY).toFixed(2)}% in ${endY}, full year` : (endY > startY ? `${sgn(d)}${Math.abs(d).toFixed(2)} points since ${startY}` : ''),
-    years.filter(y => y <= headY).map(share));
+  tile(part ? `Share of all research on ${group}, ${headY} so far` : `Share of all research on ${group}, ${headY}`, share(headY).toFixed(2) + '%',
+    `${fmt(any(headY))} of the ${fmt(none(headY))} papers on ${group} in ${headY}, on any topic.`,
+    years.filter(y => y <= headY).map(share),
+    part ? `${endY}, full year: ${share(endY).toFixed(2)}%.` : (endY > startY ? `${sgn(d)}${Math.abs(d).toFixed(2)} points since ${startY}.` : ''));
   const yearsSpan = endY - startY;
   tile('Growth per year', n0 > 0 && yearsSpan > 0 ? `${sgn(Math.pow(n1 / n0, 1 / yearsSpan) - 1)}${Math.abs((Math.pow(n1 / n0, 1 / yearsSpan) - 1) * 100).toFixed(1)}%` : 'n/a',
     yearsSpan > 0 ? `compound rate, ${startY}–${endY}${part ? ' (complete years)' : ''}` : '', yrsToEnd.map(any));
@@ -284,11 +286,11 @@ function render() {
     const raw = ty.map(y => val(st.taxon, x.key, y)), base = raw[0];
     return { key: x.key, label: x.label, slot: stateSlot[x.key], values: indexed ? raw.map(v => base ? (v / base) * 100 : 0) : raw };
   }).filter(se => !indexed || se.values[0] > 0 || ty.length === 1);
-  $('s-themes').textContent = indexed ? `${tx.label}. Each theme indexed to ${startY} = 100, so growth is comparable across themes.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
-  $('note-themes').textContent = 'Themes overlap: a paper can match several. ' + (indexed ? 'Themes with few papers per year (sentience) swing widely when indexed; read them with the counts.' : '');
+  $('s-themes').textContent = indexed ? `${tx.label}. Growth since ${startY}: each theme starts at 100 in ${startY}, so a line at 200 means twice as many papers as in ${startY}. This makes themes of very different size comparable.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
+  $('note-themes').textContent = 'Themes overlap: a paper can match several. ' + (indexed ? 'Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.' : '');
   drawLines($('chart-themes'), { years: ty, series, partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
     fmtVal: indexed ? v => v.toFixed(0) : fmt, animate: false,
-    aria: `Line chart by theme for ${tx.label}${indexed ? ', indexed' : ''}.` });
+    aria: `Line chart by theme for ${tx.label}${indexed ? ', growth since ' + startY + ' with ' + startY + ' = 100' : ''}.` });
   const lg = $('legend-themes'); lg.replaceChildren();
   D.states.forEach(x => {
     const on = !st.hidden.has(x.key);
@@ -302,7 +304,7 @@ function render() {
   $('table-themes').replaceChildren(table(['Year', ...D.states.map(x => x.label)],
     years.map(y => [y + (y === partial ? ' (partial)' : ''), ...D.states.map(x => fmt(val(st.taxon, x.key, y)))])));
   const seg = $('metric'); seg.replaceChildren();
-  [['counts', 'Papers'], ['index', 'Indexed']].forEach(([id, label]) => {
+  [['counts', 'Number of papers'], ['index', `Growth since ${selection().startY}`]].forEach(([id, label]) => {
     const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.metric === id), text: label });
     b.addEventListener('click', () => { st.metric = id; render(); }); seg.append(b);
   });
