@@ -569,17 +569,36 @@ async function saveChartImage(chartEl) {
     const sw = li.querySelector('.sw');
     return { text: li.textContent.trim(), color: sw ? sw.style.getPropertyValue('--c') ? getComputedStyle(sw).getPropertyValue('--c').trim() : null : null };
   }).filter(Boolean);
-  const foot = `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary: papers labelled by Claude, not yet checked against an expert.' : '');
+  // what the reader had selected when saving, so that a saved chart says what it shows
+  const clean = x => (x || '').replace(/\s+/g, ' ').trim();
+  const selText = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? clean(e.selectedOptions[0].textContent).replace(/\s*\(\d[\d,]*\)$/, '') : ''; };
+  let filterLines = [];
+  if (sec.id === 'members') {
+    const termShown = $('m-term-field') && !$('m-term-field').hidden;
+    filterLines.push(`Filter: ${selText('m-facet')}${termShown ? ` = ${selText('m-term')}` : ''}.`);
+    const ms = clean(($('member-stats') || {}).textContent); if (ms) filterLines.push(ms + '.');
+  } else {
+    const rg = RANGES.find(x => x.id === st.range);
+    filterLines.push(`Filters: animal group = ${taxon(st.taxon).label}; years = ${rg ? rg.label : ''}.`);
+  }
+  const memAsOf = (window.IWRS_MEMBERS || {}).as_of ? new Date(window.IWRS_MEMBERS.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const foot = sec.id === 'members'
+    ? `Source: IWRS membership applications, as of ${memAsOf}. Only counts are shown; a country with fewer than 5 members in a view has no number.`
+    : `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary: papers labelled by Claude, not yet checked against an expert.' : '');
 
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), K = 2;
   const font = (w, px) => `${w} ${px}px ${family}`;
   ctx.font = font(400, 14);
-  const subL = wrapLines(ctx, sub, tw), noteL = noteEl ? wrapLines(ctx, noteEl.textContent.trim(), tw) : [], footL = wrapLines(ctx, foot, tw);
+  const subL = wrapLines(ctx, sub, tw);
+  ctx.font = font(600, 14);
+  const filtL = filterLines.flatMap(l => wrapLines(ctx, l, tw));
+  ctx.font = font(400, 14);
+  const noteL = noteEl ? wrapLines(ctx, noteEl.textContent.trim(), tw) : [], footL = wrapLines(ctx, foot, tw);
   // legend layout: items flow left to right and wrap
   const lgPos = []; let lx = 0, ly = 0;
   legend.forEach(it => { const w = ctx.measureText(it.text).width + (it.color ? 20 : 0) + 18; if (lx && lx + w > tw) { lx = 0; ly += 22; } lgPos.push({ ...it, x: lx, y: ly }); lx += w; });
   const lgH = legend.length ? ly + 28 : 0;
-  const H = pad + 28 + subL.length * 20 + 8 + lgH + chh + 10 + noteL.length * 19 + (noteL.length ? 8 : 0) + footL.length * 17 + pad;
+  const H = pad + 28 + subL.length * 20 + 8 + (filtL.length ? filtL.length * 20 + 6 : 0) + lgH + chh + 10 + noteL.length * 19 + (noteL.length ? 8 : 0) + footL.length * 17 + pad;
   cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
   ctx.fillStyle = col('--surface') || '#fff'; ctx.fillRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
@@ -587,6 +606,11 @@ async function saveChartImage(chartEl) {
   ctx.fillStyle = col('--ink'); ctx.font = font(700, 20); ctx.fillText(title, pad, y); y += 10;
   ctx.fillStyle = col('--ink-2'); ctx.font = font(400, 14);
   subL.forEach(l => { y += 20; ctx.fillText(l, pad, y); }); y += 8;
+  if (filtL.length) {
+    ctx.fillStyle = col('--ink'); ctx.font = font(600, 14);
+    filtL.forEach(l => { y += 20; ctx.fillText(l, pad, y); }); y += 6;
+    ctx.font = font(400, 14);
+  }
   if (lgPos.length) {
     lgPos.forEach(it => {
       let x = pad + it.x;
