@@ -216,6 +216,7 @@ td { font-variant-numeric: tabular-nums; }
 input[type="search"] { font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); width: 100%; }
 .dl, .more { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
 .dl:hover, .more:hover { background: var(--band); }
+.chart + .save-img { display: block; margin: 8px 0 0; }
 .table-view .dl { margin: 10px 0 0; display: block; }
 .more { margin-top: 12px; }
 .papers-table th, .papers-table td { white-space: normal; text-align: left; vertical-align: top; min-width: 120px; }

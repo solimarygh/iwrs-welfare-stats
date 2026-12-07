@@ -550,6 +550,92 @@ function addCsvButtons() {
   });
 }
 
+/* ---------- save a chart as an image ---------- */
+// The PNG carries the title, the subtitle, the legend, the chart, the note under it and the source, so it can be
+// pasted into a report without the page around it. Colours are read from the current theme (light or dark).
+function inlineStyles(src, dst) {
+  const props = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+    'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'display', 'visibility'];
+  const a = [src, ...src.querySelectorAll('*')], b = [dst, ...dst.querySelectorAll('*')];
+  a.forEach((el, i) => { const cs = getComputedStyle(el); props.forEach(p => b[i].style.setProperty(p, cs.getPropertyValue(p))); });
+}
+function wrapLines(ctx, text, maxW) {
+  const out = []; let line = '';
+  (text || '').split(/\s+/).filter(Boolean).forEach(w => {
+    const next = line ? line + ' ' + w : w;
+    if (line && ctx.measureText(next).width > maxW) { out.push(line); line = w; } else line = next;
+  });
+  if (line) out.push(line);
+  return out;
+}
+async function saveChartImage(chartEl) {
+  const svg = chartEl.querySelector('svg'); if (!svg) return;
+  const sec = chartEl.closest('section') || document.body;
+  const vb = svg.viewBox.baseVal, cw = vb.width, chh = vb.height;
+  const clone = svg.cloneNode(true); inlineStyles(svg, clone);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', cw); clone.setAttribute('height', chh); clone.removeAttribute('tabindex');
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' }));
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+  URL.revokeObjectURL(url);
+
+  const root = getComputedStyle(document.documentElement), family = getComputedStyle(document.body).fontFamily;
+  const col = n => root.getPropertyValue(n).trim();
+  const pad = 24, W = Math.max(cw, 520) + 2 * pad, tw = W - 2 * pad;
+  const title = (sec.querySelector('h2') || {}).textContent || '', sub = (sec.querySelector('.sub') || {}).textContent || '';
+  const noteEl = [...sec.querySelectorAll('.note')].find(n => n.textContent.trim() && !n.closest('[hidden]'));
+  const legend = [...sec.querySelectorAll('.legend li')].map(li => {
+    const btn = li.querySelector('button');
+    if (btn && btn.getAttribute('aria-pressed') === 'false') return null;
+    const sw = li.querySelector('.sw');
+    return { text: li.textContent.trim(), color: sw ? sw.style.getPropertyValue('--c') ? getComputedStyle(sw).getPropertyValue('--c').trim() : null : null };
+  }).filter(Boolean);
+  const foot = `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary: papers labelled by Claude, not yet checked against an expert.' : '');
+
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), K = 2;
+  const font = (w, px) => `${w} ${px}px ${family}`;
+  ctx.font = font(400, 14);
+  const subL = wrapLines(ctx, sub, tw), noteL = noteEl ? wrapLines(ctx, noteEl.textContent.trim(), tw) : [], footL = wrapLines(ctx, foot, tw);
+  // legend layout: items flow left to right and wrap
+  const lgPos = []; let lx = 0, ly = 0;
+  legend.forEach(it => { const w = ctx.measureText(it.text).width + (it.color ? 20 : 0) + 18; if (lx && lx + w > tw) { lx = 0; ly += 22; } lgPos.push({ ...it, x: lx, y: ly }); lx += w; });
+  const lgH = legend.length ? ly + 28 : 0;
+  const H = pad + 28 + subL.length * 20 + 8 + lgH + chh + 10 + noteL.length * 19 + (noteL.length ? 8 : 0) + footL.length * 17 + pad;
+  cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
+  ctx.fillStyle = col('--surface') || '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+  let y = pad + 20;
+  ctx.fillStyle = col('--ink'); ctx.font = font(700, 20); ctx.fillText(title, pad, y); y += 10;
+  ctx.fillStyle = col('--ink-2'); ctx.font = font(400, 14);
+  subL.forEach(l => { y += 20; ctx.fillText(l, pad, y); }); y += 8;
+  if (lgPos.length) {
+    lgPos.forEach(it => {
+      let x = pad + it.x;
+      if (it.color) { ctx.fillStyle = it.color; ctx.fillRect(x, y + it.y + 6, 12, 12); x += 20; }
+      ctx.fillStyle = col('--ink-2'); ctx.font = font(400, 14); ctx.fillText(it.text, x, y + it.y + 17);
+    });
+    y += lgH;
+  }
+  ctx.drawImage(img, pad + (W - 2 * pad - cw) / 2, y, cw, chh); y += chh + 10;
+  ctx.fillStyle = col('--muted'); ctx.font = font(400, 13.5);
+  noteL.forEach(l => { y += 19; ctx.fillText(l, pad, y); }); if (noteL.length) y += 8;
+  ctx.font = font(400, 12);
+  footL.forEach(l => { y += 17; ctx.fillText(l, pad, y); });
+  const name = `iwrs_${(sec.id || 'chart').replace(/^sec-/, '')}_${st.taxon}.png`.toLowerCase();
+  cv.toBlob(blob => {
+    const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+}
+function addImageButtons() {
+  document.querySelectorAll('.chart').forEach(c => {
+    if (c.nextElementSibling && c.nextElementSibling.classList.contains('save-img')) return;
+    const b = h('button', { type: 'button', class: 'dl save-img', text: 'Save chart as image' });
+    b.addEventListener('click', () => saveChartImage(c).catch(() => { b.textContent = 'Could not save the image'; }));
+    c.after(b);
+  });
+}
+
 /* ---------- papers of the latest year ---------- */
 const P = window.IWRS_PAPERS;
 const themeLabel = Object.fromEntries(D.states.map(x => [x.key, x.label]));
@@ -619,7 +705,7 @@ function renderPapers() {
       $('p-confirmed').addEventListener('change', e => { st.confirmedOnly = e.target.checked; st.shown = 25; renderPapers(); });
     }
   }
-  addCsvButtons();
+  addCsvButtons(); addImageButtons();
   const L = D.meta.labels;
   if (L) {
     const fmt = n => n.toLocaleString('en-GB');
