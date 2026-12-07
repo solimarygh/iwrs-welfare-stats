@@ -1,7 +1,7 @@
 # Step 3c: the part of the fresh sample (step 3b) that the author labels by hand.
 #   source("scripts/03c_draw_subsample.R")
 # The 460 papers of step 3b are read by Claude blind; the author labels a random subsample (config sampling_round2.subsample:
-# size = 220, seed 2028), stratified like the sample with one paper at least in every cell. The agreement on the subsample
+# size = 140, seed 2028), stratified like the sample with one paper at least in every cell. The agreement on the subsample
 # measures how far Claude's labels can stand in for the author's on the rest. Draw it BEFORE Claude labels anything.
 # Needs data/raw/validation_sample_2.csv (step 3b; your labels not needed) and data/validation/sample_ids_2.csv.
 # Writes data/raw/validation_sample_2s.csv (blank label columns, NOT tracked) and data/validation/sample_ids_2s.csv (tracked).

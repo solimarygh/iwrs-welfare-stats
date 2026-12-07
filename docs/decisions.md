@@ -90,7 +90,7 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   with the label Claude gave. Their decisions go to `data/validation/doubtful_resolved.csv` and script 16 applies them.
 - The unfiltered core stays in `data/processed/core_counts_by_year.csv` and `core_papers.csv`; every paper's label is in the download
   `core_papers_all_with_labels.csv`.
-- Agreement measure: a random subsample of 220 of the 460 papers of the fresh sample, labelled by the author without seeing
+- Agreement measure: a random subsample of 140 of the 460 papers of the fresh sample, labelled by the author without seeing
   Claude's labels; Claude labels all 460 blind.
 
 ## Open
