@@ -99,6 +99,13 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 - Audit of the published files against the 501 papers kept by the reading: every download, `site/data.js`, `site/papers.js`
   and `site/journals.js` agree with them (per year, per animal group and theme, per journal).
 
+## 2026-12-07 The 42 doubtful papers are still decided by a person, 5 of them through the sample of 140
+- The sample of 140 measures how far Claude's labels can be trusted. The 42 papers where Claude was unsure are a different
+  set: their label goes straight into the published counts (39 of them are counted; 11 of the 76 papers of 2026).
+- Five of the 42 are also in the 140 (`data/validation/doubtful_in_sample_140.csv`, ids only): the reviewer's label in the
+  blind sample decides them, so the sheet for a person has 37 papers. The decisions of all go to
+  `data/validation/doubtful_resolved.csv`, which step 16 applies.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
