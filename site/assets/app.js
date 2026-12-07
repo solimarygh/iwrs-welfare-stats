@@ -286,11 +286,11 @@ function render() {
     const raw = ty.map(y => val(st.taxon, x.key, y)), base = raw[0];
     return { key: x.key, label: x.label, slot: stateSlot[x.key], values: indexed ? raw.map(v => base ? (v / base) * 100 : 0) : raw };
   }).filter(se => !indexed || se.values[0] > 0 || ty.length === 1);
-  $('s-themes').textContent = indexed ? `${tx.label}. Growth since ${startY}: each year is divided by the ${startY} value and multiplied by 100, so every theme starts at 100 in ${startY} and a line at 200 means twice as many papers as in ${startY}. This makes themes of very different size comparable.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
+  $('s-themes').textContent = indexed ? `${tx.label}. Relative to ${startY}: each year is divided by the ${startY} value and multiplied by 100, so every theme starts at 100 in ${startY} and a line at 200 means twice as many papers as in ${startY}. This makes themes of very different size comparable.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
   $('note-themes').textContent = 'Themes overlap: a paper can match several. ' + (indexed ? 'Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.' : '');
   drawLines($('chart-themes'), { years: ty, series, partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
     fmtVal: indexed ? v => v.toFixed(0) : fmt, animate: false,
-    aria: `Line chart by theme for ${tx.label}${indexed ? ', growth since ' + startY + ' with ' + startY + ' = 100' : ''}.` });
+    aria: `Line chart by theme for ${tx.label}${indexed ? ', relative to ' + startY + ', with ' + startY + ' = 100' : ''}.` });
   const lg = $('legend-themes'); lg.replaceChildren();
   D.states.forEach(x => {
     const on = !st.hidden.has(x.key);
@@ -304,7 +304,7 @@ function render() {
   $('table-themes').replaceChildren(table(['Year', ...D.states.map(x => x.label)],
     years.map(y => [y + (y === partial ? ' (partial)' : ''), ...D.states.map(x => fmt(val(st.taxon, x.key, y)))])));
   const seg = $('metric'); seg.replaceChildren();
-  [['counts', 'Number of papers'], ['index', `Growth since ${selection().startY}`]].forEach(([id, label]) => {
+  [['counts', 'Number of papers'], ['index', `Relative to ${selection().startY}`]].forEach(([id, label]) => {
     const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.metric === id), text: label });
     b.addEventListener('click', () => { st.metric = id; render(); }); seg.append(b);
   });
