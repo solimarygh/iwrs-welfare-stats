@@ -572,7 +572,7 @@ function renderPapers() {
   $('s-papers').textContent = P.reviewed
     ? `${fmt(found.length)} papers found by the rule, ${tx.label.toLowerCase()}. Read by hand, ${fmt(confirmed)} were confirmed on topic.` + (P.year === partial ? ` ${P.year} is incomplete: counted on ${runDate}.` : '')
     : D.meta.labels
-      ? `${fmt(rows.length)} paper${rows.length === 1 ? '' : 's'} kept by Claude's reading, ${tx.label.toLowerCase()}. Claude read the title and abstract of every paper the rule found and set aside those not about the animals' sentience, emotion, consciousness, welfare or pain. A person has not yet checked this list, so it can still hold papers that are off topic.`
+      ? `${fmt(rows.length)} paper${rows.length === 1 ? '' : 's'}, ${tx.label.toLowerCase()}.`
       : `${fmt(rows.length)} paper${rows.length === 1 ? '' : 's'} found by the rule, ${tx.label.toLowerCase()}. This list has not been read yet: it comes from the automatic rule and includes papers that are not about the animals' welfare (for example case reports or uses of an animal name in another sense). It will be reviewed by hand.` + (P.year === partial ? ` ${P.year} is incomplete: counted on ${runDate}.` : '');
   const link = it => { const u = safeUrl(it.doi) || safeUrl(it.id); const a = h('a', { href: u || '#', rel: 'noopener', target: '_blank' }); a.textContent = it.title; return u ? a : it.title; };
   $('table-papers').replaceChildren(rows.length
