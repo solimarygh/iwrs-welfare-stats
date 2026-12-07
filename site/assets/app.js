@@ -291,8 +291,10 @@ function render() {
   const totalSeries = { key: 'TOTAL', label: 'Total (each paper once)', slot: 0, dashed: true,
     values: indexed ? totalRaw.map(v => totalBase ? (v / totalBase) * 100 : 0) : totalRaw };
   $('s-themes').textContent = indexed ? `${tx.label}. Relative to ${startY}: each year is divided by the ${startY} value and multiplied by 100, so every theme starts at 100 in ${startY} and a line at 200 means twice as many papers as in ${startY}. This makes themes of very different size comparable.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
-  $('note-themes').textContent = 'The dashed grey line is the total, counting each paper once. The themes add up to more than the total because a paper can match several themes. ' + (indexed ? 'Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.' : '');
-  drawLines($('chart-themes'), { years: ty, series: [totalSeries, ...series], partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
+  $('note-themes').textContent = indexed
+    ? 'Themes overlap: a paper can match several. Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.'
+    : 'The dashed grey line is the total, counting each paper once. The themes add up to more than the total because a paper can match several themes.';
+  drawLines($('chart-themes'), { years: ty, series: indexed ? series : [totalSeries, ...series], partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
     fmtVal: indexed ? v => v.toFixed(0) : fmt, animate: false,
     aria: `Line chart by theme for ${tx.label}${indexed ? ', relative to ' + startY + ', with ' + startY + ' = 100' : ''}.` });
   const lg = $('legend-themes'); lg.replaceChildren();
@@ -305,7 +307,7 @@ function render() {
     });
     lg.append(h('li', {}, b));
   });
-  lg.append(h('li', {}, h('span', {}, h('span', { class: 'sw', style: '--c:var(--s0)' }), 'Total (each paper once)')));
+  if (!indexed) lg.append(h('li', {}, h('span', {}, h('span', { class: 'sw', style: '--c:var(--s0)' }), 'Total (each paper once)')));
   $('table-themes').replaceChildren(table(['Year', ...D.states.map(x => x.label), 'Total (each paper once)'],
     years.map(y => [y + (y === partial ? ' (partial)' : ''), ...D.states.map(x => fmt(val(st.taxon, x.key, y))), fmt(any(y))])));
   const seg = $('metric'); seg.replaceChildren();
