@@ -205,7 +205,10 @@ function drawBars(host, o) {
     const on = () => { if (bar) bar.classList.add('hot');
       tip.show([h('p', { class: 'tip-head', text: r.label }),
         h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.valueLabel || 'Papers' }), h('span', { class: 'tip-val', text: fmt(r.value) })),
-        h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.shareLabel || 'Share of its literature' }), h('span', { class: 'tip-val', text: r.share.toFixed(1) + '%' }))],
+        h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.shareLabel || 'Share of its literature' }), h('span', { class: 'tip-val', text: r.share.toFixed(1) + '%' })),
+        ...(r.items && r.items.length ? [h('p', { class: 'tip-sub', text: 'Main journals' }),
+          ...r.items.map(it => h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: it[0] }), h('span', { class: 'tip-val', text: it[1] }))),
+          ...(r.more ? [h('p', { class: 'tip-more', text: `and ${fmt(r.more)} more journal${r.more === 1 ? '' : 's'}` })] : [])] : [])],
         m.l + len, y0, svg.getBoundingClientRect().width / W || 1); };
     const off = () => { if (bar) bar.classList.remove('hot'); tip.hide(); };
     hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off);
@@ -430,8 +433,14 @@ function renderJournals(years, tx) {
   const all = Object.values(tot).reduce((a, b) => a + b, 0);
   $('s-journals').textContent = `${tx.label}, ${years[0]}\u2013${years[years.length - 1]}. Core papers only (${fmt(all)}), by group of journal: journals of a similar field, such as animal welfare and behaviour or entomology.`;
   $('note-journals').textContent = 'A group of journal is a set of journals from a similar field. We place each journal in a group by its name, using the lists in config/config.yml, and a paper counts in the group of the journal where it was published. For example, Animal Sentience and Animals are in \u201cAnimal welfare and behaviour\u201d, and Scientific Reports and PLoS ONE are in \u201cOpen-access megajournals\u201d. Journals that match no list are counted as \u201cOther journals\u201d. A group such as medicine, toxicology and pharmacology often signals matches that are not about the animals\u2019 welfare.';
+  const yidx = J.years.map((y, i) => inRange(y) ? i : -1).filter(i => i >= 0);
+  const namesOf = key => {
+    const list = (((J.members || {})[st.taxon] || {})[key] || []).map(m => [m.journal, yidx.reduce((a, i) => a + (m.counts[i] || 0), 0)])
+      .filter(m => m[1] > 0).sort((a, b) => b[1] - a[1]);
+    return { items: list.slice(0, 6).map(m => [m[0], fmt(m[1])]), more: Math.max(list.length - 6, 0) };
+  };
   const rows = J.groups.map(g => ({ key: g.key, label: lab[g.key], short: lab[g.key], value: tot[g.key], share: all ? 100 * tot[g.key] / all : 0,
-    color: g.key === 'other' ? 'var(--other)' : 'var(--s1)', dim: false })).sort((a, b) => (a.key === 'other') - (b.key === 'other') || b.value - a.value);
+    ...namesOf(g.key), color: g.key === 'other' ? 'var(--other)' : 'var(--s1)', dim: false })).sort((a, b) => (a.key === 'other') - (b.key === 'other') || b.value - a.value);
   drawBars($('chart-journals'), { rows, aria: `Core papers by group of journal for ${tx.label}.`, valueLabel: 'Core papers', shareLabel: 'Share of core papers' });
   $('table-journals').replaceChildren(table(['Group of journal', 'Core papers', 'Share'], rows.map(r => [r.label, fmt(r.value), r.share.toFixed(1) + '%'])));
   const idx = J.years.map((y, i) => inRange(y) ? i : -1).filter(i => i >= 0);

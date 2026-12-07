@@ -5,7 +5,7 @@
 source("R/queries.R"); source("R/records.R"); source("R/journals.R")
 cfg <- read_config()
 
-rec <- utils::read.csv("data/processed/records_meta.csv", stringsAsFactors = FALSE)
+rec <- utils::read.csv("data/processed/records_meta.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
 if (!"core_any" %in% names(rec)) stop("records_meta.csv has no core flags: run scripts/02_fetch_records.R first.")
 # When step 16 has kept only the papers that Claude's reading put on topic, the journal tables count those.
 kept_path <- "data/processed/core_papers_filtered.csv"

@@ -147,10 +147,12 @@ h3 { margin: 10px 0 6px; font-size: 16px; font-weight: 650; }
 .bar-hit { fill: transparent; cursor: default; }
 .dimmed { opacity: .38; }
 
-.tip { position: absolute; z-index: 5; pointer-events: none; min-width: 150px; max-width: 260px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.14); font-size: 13.5px; opacity: 0; transition: opacity .12s ease; }
+.tip { position: absolute; z-index: 5; pointer-events: none; min-width: 150px; max-width: 300px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.14); font-size: 13.5px; opacity: 0; transition: opacity .12s ease; }
 .tip.on { opacity: 1; }
 .tip-head { font-weight: 600; margin: 0 0 6px; color: var(--ink-2); font-size: 12.5px; }
 .tip-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.tip-sub { font-weight: 600; margin: 8px 0 4px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--ink-2); font-size: 12.5px; }
+.tip-more { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
 .tip-key { width: 12px; height: 0; border-top: 2px solid; flex: none; border-radius: 2px; }
 .tip-name { color: var(--ink-2); flex: 1; }
 .tip-val { font-weight: 650; color: var(--ink); }

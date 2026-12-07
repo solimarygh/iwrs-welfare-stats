@@ -33,4 +33,9 @@ tmp <- tempfile(fileext = ".js"); write_journals_data(tb, cfg, tmp)
 j <- jsonlite::fromJSON(sub(";\\s*$", "", sub("^.*window.IWRS_JOURNALS = ", "", paste(readLines(tmp), collapse = "\n"))), simplifyVector = FALSE)
 stopifnot(identical(unlist(j$years), 2020:2022), "other" %in% vapply(j$groups, function(x) x$key, ""), length(j$top$ALL_INVERTEBRATES) >= 3)
 stopifnot(identical(unlist(j$top$ALL_INVERTEBRATES[[1]]$counts), c(0L, 2L, 0L)) || identical(unlist(j$top$ALL_INVERTEBRATES[[1]]$counts), c(1L, 1L, 0L)))
+# the journals of each group, for the tooltip of the bars
+ms <- j$members$ALL_INVERTEBRATES
+stopifnot(identical(vapply(ms$entomology, function(x) x$journal, ""), "Insects"), identical(unlist(ms$entomology[[1]]$counts), c(1L, 1L, 0L)),
+          identical(vapply(ms$animal_welfare, function(x) x$journal, ""), "Animal Welfare"))
+stopifnot(!is.null(tb$members), all(tb$members$group %in% names(journal_group_labels(cfg))))
 cat("test_journals.R: all checks passed\n")
