@@ -125,7 +125,7 @@ function drawLines(host, o) {
     const d = vals.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
     if (o.series.length === 1 && nc > 0)
       s('path', { d: `${d}L${X(nc - 1).toFixed(1)},${Y(0)}L${X(0).toFixed(1)},${Y(0)}Z`, style: `fill:${color};opacity:.10` }, svg);
-    paths.push(s('path', { d, class: 'line', style: `stroke:${color}` }, svg));
+    paths.push(s('path', { d, class: se.dashed ? 'line total' : 'line', style: `stroke:${color}` }, svg));
     if (nc > 0) s('circle', { cx: X(nc - 1), cy: Y(vals[nc - 1]), r: 4, style: `fill:${color};stroke:var(--surface);stroke-width:2` }, svg);
     if (nc < n) s('circle', { cx: X(n - 1), cy: Y(se.values[n - 1]), r: 4, style: `fill:var(--surface);stroke:${color};stroke-width:2` }, svg);
   });
@@ -286,9 +286,13 @@ function render() {
     const raw = ty.map(y => val(st.taxon, x.key, y)), base = raw[0];
     return { key: x.key, label: x.label, slot: stateSlot[x.key], values: indexed ? raw.map(v => base ? (v / base) * 100 : 0) : raw };
   }).filter(se => !indexed || se.values[0] > 0 || ty.length === 1);
+  // the total counts each paper once, so it sits below the sum of the themes
+  const totalRaw = ty.map(any), totalBase = totalRaw[0];
+  const totalSeries = { key: 'TOTAL', label: 'Total (each paper once)', slot: 0, dashed: true,
+    values: indexed ? totalRaw.map(v => totalBase ? (v / totalBase) * 100 : 0) : totalRaw };
   $('s-themes').textContent = indexed ? `${tx.label}. Relative to ${startY}: each year is divided by the ${startY} value and multiplied by 100, so every theme starts at 100 in ${startY} and a line at 200 means twice as many papers as in ${startY}. This makes themes of very different size comparable.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
-  $('note-themes').textContent = 'Themes overlap: a paper can match several. ' + (indexed ? 'Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.' : '');
-  drawLines($('chart-themes'), { years: ty, series, partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
+  $('note-themes').textContent = 'The dashed grey line is the total, counting each paper once. The themes add up to more than the total because a paper can match several themes. ' + (indexed ? 'Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.' : '');
+  drawLines($('chart-themes'), { years: ty, series: [totalSeries, ...series], partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
     fmtVal: indexed ? v => v.toFixed(0) : fmt, animate: false,
     aria: `Line chart by theme for ${tx.label}${indexed ? ', relative to ' + startY + ', with ' + startY + ' = 100' : ''}.` });
   const lg = $('legend-themes'); lg.replaceChildren();
@@ -301,8 +305,9 @@ function render() {
     });
     lg.append(h('li', {}, b));
   });
-  $('table-themes').replaceChildren(table(['Year', ...D.states.map(x => x.label)],
-    years.map(y => [y + (y === partial ? ' (partial)' : ''), ...D.states.map(x => fmt(val(st.taxon, x.key, y)))])));
+  lg.append(h('li', {}, h('span', {}, h('span', { class: 'sw', style: '--c:var(--s0)' }), 'Total (each paper once)')));
+  $('table-themes').replaceChildren(table(['Year', ...D.states.map(x => x.label), 'Total (each paper once)'],
+    years.map(y => [y + (y === partial ? ' (partial)' : ''), ...D.states.map(x => fmt(val(st.taxon, x.key, y))), fmt(any(y))])));
   const seg = $('metric'); seg.replaceChildren();
   [['counts', 'Number of papers'], ['index', `Relative to ${selection().startY}`]].forEach(([id, label]) => {
     const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.metric === id), text: label });
