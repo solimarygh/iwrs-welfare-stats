@@ -108,6 +108,16 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   the 140, given blind. If the two labels of the same reviewer on one of the five differ, the paper is reported apart and
   counts neither as agreement nor as disagreement.
 
+## 2026-12-08 Who labels what: one reviewer for the sample of 140, another for the 42 doubtful
+- One IWRS reviewer labels the 140 in the order of the `row` column of `validation_sample_2s.csv`, as far as time allows,
+  and returns the file with the rest empty. The sheet is shuffled, so the rows completed are a random part of the 140, and the
+  agreement with Claude is measured on them (script 04 leaves unlabelled rows out). With one reviewer there is no agreement
+  between reviewers to report; the report says that one IWRS expert labelled the sample.
+- Another IWRS reviewer decides the 42 doubtful papers when able. For the five that are also in the 140, the two reviewers'
+  labels can be compared with each other.
+- A wrong file (the table of identifiers and strata, `sample_ids_2s`) reached the first reviewer; he was asked to redo the first
+  10 papers on `validation_sample_2s.csv`.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
