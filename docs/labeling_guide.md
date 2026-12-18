@@ -53,6 +53,8 @@ When in doubt: between 2 and 1, choose 1 and say why in `notes`; between 1 and 0
 
 Examples. **2**: best practice for farmed insect welfare; sentience in decapods; evidence that octopuses feel pain; humane slaughter of crustaceans. **1**: genetics of nociception in *Drosophila* larvae; learning in bees; stress hormones in crowded crickets without any welfare framing. **0**: a spider toxin that blocks a human pain channel (`venom_pharm`); consumers' disgust at edible insects or fear of spiders (`human_emotion`); farmers' economic welfare (`human_welfare`); insect damage to crops (`plant_damage`); welfare of salmon fed insect meal (`vertebrate`).
 
+Artistic, literary and media works follow the same questions; the medium is not a criterion. A work (artwork, poem, film, novel, exhibition, interview) that uses the word welfare, or uses the animal as a symbol or metaphor, and whose subject is something else is **0** (`other`). A work whose subject is the animal's experience, or how it should be treated, is judged by question 2 like any other paper, and the title and abstract must show that the work addresses it. When they do not, choose between 1 and 0 by the rule above: if the only link is the name of the animal, choose 0.
+
 ## `relevance`
 
 | Code | Meaning | Examples |

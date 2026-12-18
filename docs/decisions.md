@@ -146,6 +146,10 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   and the saved images no longer carry the preliminary line.
 - If the doubtful answers of the sample are resolved later, the agreement is recomputed by running steps 4, 16, 7 and 5.
 
+## 2026-12-18 Artistic, literary and media works
+- Rule added to `docs/labeling_guide.md`: the medium does not decide. A work that only uses the word welfare, or uses the animal as a symbol or metaphor, is 0 (`other`); a work whose subject is the animal's experience or how it should be treated is judged by the same questions as any paper.
+- Check on the data: of the 1,225 core papers, 40 have an art, literature or media word in the title; 30 are 0, 3 are 1 and 7 are 2. None of the 10 counted is an artwork (the words are "novel", "narrative review", "literature review" and "play" in the sense of animal play). The one clear case, "Tentacular Aesthetics: Artistic Encounters beyond the Human" (art about octopuses), is 0 after Claude's low-confidence 1 was decided by a person. The reviewers of the 140 also gave 0 to art, fiction, literature and interview papers, so the rule matches what was done and no label changes.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
