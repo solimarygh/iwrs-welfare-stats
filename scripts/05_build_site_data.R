@@ -21,7 +21,7 @@ if (file.exists(core_path)) {
     data$meta$labels <- list(by = "Claude", kept = lf$kept, total = lf$core_total, kept_core = lf$kept_core,
                              doubtful_pending = lf$doubtful_pending, resolved_by_person = lf$resolved_by_person,
                              agreement_measured = lf$agreement_measured)
-    for (k in c("sample_n", "agree_n", "agree_pct", "kappa", "found_n", "found_k", "claim_n", "claim_k")) if (!is.null(lf[[k]])) data$meta$labels[[k]] <- lf[[k]]
+    for (k in c("sample_n", "agree_n", "agree_pct", "kappa", "found_n", "found_k", "claim_n", "claim_k", "adjusted_n")) if (!is.null(lf[[k]])) data$meta$labels[[k]] <- lf[[k]]
   }
 } else {
   data <- build_site_data(counts, run_date)

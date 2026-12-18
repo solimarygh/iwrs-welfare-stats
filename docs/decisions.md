@@ -146,6 +146,11 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   and the saved images no longer carry the preliminary line.
 - If the doubtful answers of the sample are resolved later, the agreement is recomputed by running steps 4, 16, 7 and 5.
 
+## 2026-12-18 Four unclear or blank answers of the 140 settled by the project author
+- Of the 6 papers without a clear answer, the author settled 4 (listed in `data/validation/sample_adjusted.csv`, with the reviewer's original answer): row 19 ("2/?") became 2, row 31 ("0/?") became 0, row 140 ("1?") became 1, and row 105 (blank) became 0. Rows 7 and 115 stay "?" and are left out of the comparison (both are artworks about insect or octopus sentience; row 115 is "Tentacular Aesthetics").
+- This was not done blind by the original reviewer, so the page says that 4 of the answers were settled by the author. The agreement went from 94% (kappa 0.88, 134 papers) to 93% (kappa 0.85, 138 papers): of the 58 papers on topic for the reviewers, Claude put 49 on topic; of Claude's 50, 49 were on topic for the reviewers.
+- Step 16 reads the count from `sample_adjusted.csv` (`adjusted_n`) and the page quotes it.
+
 ## 2026-12-18 Artistic, literary and media works
 - Rule added to `docs/labeling_guide.md`: the medium does not decide. A work that only uses the word welfare, or uses the animal as a symbol or metaphor, is 0 (`other`); a work whose subject is the animal's experience or how it should be treated is judged by the same questions as any paper.
 - Check on the data: of the 1,225 core papers, 40 have an art, literature or media word in the title; 30 are 0, 3 are 1 and 7 are 2. None of the 10 counted is an artwork (the words are "novel", "narrative review", "literature review" and "play" in the sense of animal play). The one clear case, "Tentacular Aesthetics: Artistic Encounters beyond the Human" (art about octopuses), is 0 after Claude's low-confidence 1 was decided by a person. The reviewers of the 140 also gave 0 to art, fiction, literature and interview papers, so the rule matches what was done and no label changes.

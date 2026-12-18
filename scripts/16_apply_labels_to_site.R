@@ -53,6 +53,8 @@ if (file.exists(hum_path) && file.exists(cls_path)) {
   sm$sample_n <- nrow(utils::read.csv("data/validation/sample_ids_2s.csv", stringsAsFactors = FALSE))    # papers drawn for the reviewers
   sm$agree_n <- nrow(both); sm$agree_pct <- round(100 * po); sm$kappa <- round((po - pe) / (1 - pe), 2)
   sm$found_n <- sum(h_on); sm$found_k <- sum(h_on & c_on); sm$claim_n <- sum(c_on); sm$claim_k <- sum(h_on & c_on)
+  adj_path <- "data/validation/sample_adjusted.csv"      # unclear or blank answers that the project author settled afterwards
+  sm$adjusted_n <- if (file.exists(adj_path)) nrow(utils::read.csv(adj_path, stringsAsFactors = FALSE)) else 0L
   sm$agreement_measured <- TRUE
 }
 utils::write.csv(sm, "data/processed/label_filter.csv", row.names = FALSE)
