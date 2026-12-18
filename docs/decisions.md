@@ -118,6 +118,22 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 - A wrong file (the table of identifiers and strata, `sample_ids_2s`) reached the first reviewer; he was asked to redo the first
   10 papers on `validation_sample_2s.csv`.
 
+## 2026-12-18 Result of the sample of 140 (labelled by IWRS reviewers)
+- The sheet came back with 140 rows, all of them the drawn subsample. Six rows could not be compared: two with `?`, three
+  with an answer that carried a doubt ("2/?", "0/?", "1?"), counted as `?` by a rule fixed before looking at any agreement, and
+  one blank. Free-text reasons outside the list were mapped to the closest code and kept in the notes. 134 papers compared.
+- Agreement with Claude on "on topic" (1 or 2 against 0): 94%, kappa 0.88 (all 134); 93%, kappa 0.86 in the 89 papers drawn
+  from the core. Exact agreement on 0, 1, 2: 88% and 84%. Counting the three doubtful answers with their first code gives 93%
+  (kappa 0.85) and 91% (kappa 0.82).
+- Where they differ: of the 56 papers the reviewers put on topic, Claude put 49 on topic (87.5%); five of the seven it missed were
+  reviewers' 1. Of the 50 papers Claude put on topic, 49 were on topic for the reviewers (98%). Claude's counts are therefore
+  more likely to be too low than too high, mostly through papers that are indirect.
+- Do not quote the whole-core percentage that step 4 prints for this sample (75% with the reviewers' labels). With Claude's labels
+  on the same 140 papers and the same estimator it gives 58%, and Claude's labels on the whole core give 41%: the estimator
+  weights each paper by the size of its cell, many cells hold one to three papers, and so a few papers move the figure by
+  tens of points (in the welfare block, 56% with Claude's labels on the sample against 27% on the whole core). The agreement
+  and the error rates above are what the sample is used for; the counts come from the labels of the whole core.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
