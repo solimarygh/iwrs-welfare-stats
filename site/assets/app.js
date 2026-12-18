@@ -43,12 +43,11 @@ RANGES.push({ id: 'recent', label: 'Last 5 complete years', from: lastComplete -
 const runDate = new Date(D.meta.run_date + 'T00:00:00Z')
   .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-const st = { taxon: 'ALL_INVERTEBRATES', range: partial ? 'partial' : 'complete', metric: 'counts', hidden: new Set(), animate: true, query: '', shown: 25, confirmedOnly: true };
+const st = { taxon: 'ALL_INVERTEBRATES', range: partial ? 'partial' : 'complete', hidden: new Set(), animate: true, query: '', shown: 25, confirmedOnly: true };
 (function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (taxon(p.get('taxon') || '')) st.taxon = p.get('taxon');
   if (RANGES.some(r => r.id === p.get('range'))) st.range = p.get('range');
-  if (p.get('metric') === 'index') st.metric = 'index';
 })();
 
 function selection() {
@@ -90,7 +89,7 @@ function drawLines(host, o) {
   const W = Math.max(host.clientWidth, 280), H = W < 520 ? 250 : 310;
   const m = { t: 20, r: 22, b: 30, l: 48 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b, n = o.years.length;
-  const sc = niceScale(Math.max(...o.series.flatMap(x => x.values), o.ref || 0));
+  const sc = niceScale(Math.max(...o.series.flatMap(x => x.values)));
   const compact = sc.top >= 10000;
   const tickFmt = v => compact ? (v / 1000).toLocaleString('en-US') + 'K' : fmt(v);
   const X = i => n === 1 ? m.l + iw / 2 : m.l + (i * iw) / (n - 1);
@@ -109,10 +108,6 @@ function drawLines(host, o) {
     if (x1 - x0 >= 52) s('text', { class: 'band-label', x: (x0 + x1) / 2, y: m.t + 14, 'text-anchor': 'middle' }, svg).textContent = 'partial year';
   }
   s('line', { class: 'axis', x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0) }, svg);
-  if (o.ref) {
-    s('line', { class: 'axis', x1: m.l, x2: W - m.r, y1: Y(o.ref), y2: Y(o.ref) }, svg);
-    s('text', { class: 'tick', x: m.l + 4, y: Y(o.ref) - 6 }, svg).textContent = o.refLabel;
-  }
   const step = iw / n < 38 ? 2 : 1;
   o.years.forEach((yr, i) => { if ((n - 1 - i) % step === 0)
     s('text', { class: 'tick', x: X(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = yr; });
@@ -281,25 +276,14 @@ function render() {
     years.map(y => [y + (y === partial ? ' (partial)' : ''), fmt(any(y)), fmt(none(y)), none(y) ? (share(y)).toFixed(2) + '%' : ''])));
 
   // themes chart
-  const indexed = st.metric === 'index';
   const vis = D.states.filter(x => !st.hidden.has(x.key));
-  // A partial year is not comparable with a full base year, so the indexed view leaves it out.
-  const ty = indexed ? years.filter(y => y !== partial) : years;
-  const series = vis.map(x => {
-    const raw = ty.map(y => val(st.taxon, x.key, y)), base = raw[0];
-    return { key: x.key, label: x.label, slot: stateSlot[x.key], values: indexed ? raw.map(v => base ? (v / base) * 100 : 0) : raw };
-  }).filter(se => !indexed || se.values[0] > 0 || ty.length === 1);
+  const series = vis.map(x => ({ key: x.key, label: x.label, slot: stateSlot[x.key], values: years.map(y => val(st.taxon, x.key, y)) }));
   // the total counts each paper once, so it sits below the sum of the themes
-  const totalRaw = ty.map(any), totalBase = totalRaw[0];
-  const totalSeries = { key: 'TOTAL', label: 'Total (each paper once)', slot: 0, dashed: true,
-    values: indexed ? totalRaw.map(v => totalBase ? (v / totalBase) * 100 : 0) : totalRaw };
-  $('s-themes').textContent = indexed ? `${tx.label}. Relative to ${startY}: each year is divided by the ${startY} value and multiplied by 100, so every theme starts at 100 in ${startY} and a line at 200 means twice as many papers as in ${startY}. This makes themes of very different size comparable.` + (years.includes(partial) ? ` The partial year ${partial} is left out.` : '') : `${tx.label}. Papers per year by theme.`;
-  $('note-themes').textContent = indexed
-    ? 'Themes overlap: a paper can match several. Themes with few papers per year (sentience) swing widely in this view; read them together with the counts.'
-    : 'The dashed grey line is the total, counting each paper once. The themes add up to more than the total because a paper can match several themes.';
-  drawLines($('chart-themes'), { years: ty, series: indexed ? series : [totalSeries, ...series], partialYear: partial, ref: indexed ? 100 : 0, refLabel: `${startY} = 100`,
-    fmtVal: indexed ? v => v.toFixed(0) : fmt, animate: false,
-    aria: `Line chart by theme for ${tx.label}${indexed ? ', relative to ' + startY + ', with ' + startY + ' = 100' : ''}.` });
+  const totalSeries = { key: 'TOTAL', label: 'Total (each paper once)', slot: 0, dashed: true, values: years.map(any) };
+  $('s-themes').textContent = `${tx.label}. Papers per year by theme.`;
+  $('note-themes').textContent = 'The dashed grey line is the total, counting each paper once. The themes add up to more than the total because a paper can match several themes.';
+  drawLines($('chart-themes'), { years, series: [totalSeries, ...series], partialYear: partial, fmtVal: fmt, animate: false,
+    aria: `Line chart by theme for ${tx.label}.` });
   const lg = $('legend-themes'); lg.replaceChildren();
   D.states.forEach(x => {
     const on = !st.hidden.has(x.key);
@@ -310,14 +294,9 @@ function render() {
     });
     lg.append(h('li', {}, b));
   });
-  if (!indexed) lg.append(h('li', {}, h('span', {}, h('span', { class: 'sw', style: '--c:var(--s0)' }), 'Total (each paper once)')));
+  lg.append(h('li', {}, h('span', {}, h('span', { class: 'sw', style: '--c:var(--s0)' }), 'Total (each paper once)')));
   $('table-themes').replaceChildren(table(['Year', ...D.states.map(x => x.label), 'Total (each paper once)'],
     years.map(y => [y + (y === partial ? ' (partial)' : ''), ...D.states.map(x => fmt(val(st.taxon, x.key, y))), fmt(any(y))])));
-  const seg = $('metric'); seg.replaceChildren();
-  [['counts', 'Number of papers'], ['index', `Relative to ${selection().startY}`]].forEach(([id, label]) => {
-    const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.metric === id), text: label });
-    b.addEventListener('click', () => { st.metric = id; render(); }); seg.append(b);
-  });
 
   // groups (ranked bars, emphasis on arthropods)
   $('s-groups').textContent = `Papers in ${headY}${part ? ' so far' : ''}, by taxon group.`;
@@ -340,7 +319,7 @@ function render() {
   // controls state
   [...$('range').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === st.range)));
   $('taxon').value = st.taxon;
-  const p = new URLSearchParams({ taxon: st.taxon, range: st.range, metric: st.metric });
+  const p = new URLSearchParams({ taxon: st.taxon, range: st.range });
   try { history.replaceState(null, '', '#' + p.toString()); } catch (e) { /* file:// in some browsers */ }
   st.animate = false;
 }

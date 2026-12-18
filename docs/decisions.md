@@ -146,6 +146,9 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   and the saved images no longer carry the preliminary line.
 - If the doubtful answers of the sample are resolved later, the agreement is recomputed by running steps 4, 16, 7 and 5.
 
+## 2026-12-18 The "Relative to 2016" view of the By theme chart is removed
+- The author asked to remove it completely. The toggle, its formula text, the code that drew the indexed lines, the reference line at 100, the `metric` part of the address of the page and the styles of the toggle are gone. The chart shows the number of papers per year by theme, with the total line. An old link with `metric=index` still opens the page and the parameter is ignored.
+
 ## 2026-12-18 Four unclear or blank answers of the 140 settled by the project author
 - Of the 6 papers without a clear answer, the author settled 4 (listed in `data/validation/sample_adjusted.csv`, with the reviewer's original answer): row 19 ("2/?") became 2, row 31 ("0/?") became 0, row 140 ("1?") became 1, and row 105 (blank) became 0. Rows 7 and 115 stay "?" and are left out of the comparison (both are artworks about insect or octopus sentience; row 115 is "Tentacular Aesthetics").
 - This was not done blind by the original reviewer, so the page says that 4 of the answers were settled by the author. The agreement went from 94% (kappa 0.88, 134 papers) to 93% (kappa 0.85, 138 papers): of the 58 papers on topic for the reviewers, Claude put 49 on topic; of Claude's 50, 49 were on topic for the reviewers.
