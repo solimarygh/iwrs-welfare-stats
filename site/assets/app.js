@@ -508,6 +508,32 @@ function renderEvents() {
     if (u && /^https?:\/\//.test(u)) { const td = tr.lastElementChild, a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
 }
 
+/* stacked horizontal bars: rows of {name, head, parts:[{label, n, color}]}; the bar of each row is split by part */
+function drawStacked(host, o) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 280), narrow = W < 560, rowH = narrow ? 50 : 38, barH = 18;
+  const lw = Math.ceil(Math.max(...o.rows.map(x => textWidth(x.name))));
+  const m = { t: 6, r: 40, b: 6, l: narrow ? 4 : Math.min(lw + 20, Math.round(W * 0.45)) };
+  const iw = W - m.l - m.r, tot = x => x.parts.reduce((a, q) => a + q.n, 0), max = Math.max(...o.rows.map(tot), 1), H = m.t + m.b + rowH * o.rows.length;
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': o.aria }, host);
+  const tip = makeTip(host);
+  o.rows.forEach((x, i) => {
+    const y0 = m.t + i * rowH, by = narrow ? y0 + 24 : y0 + (rowH - barH) / 2;
+    if (narrow) s('text', { class: 'bar-name', x: m.l, y: y0 + 14 }, svg).textContent = x.name;
+    else s('text', { class: 'bar-name', x: m.l - 12, y: y0 + rowH / 2 + 4.5, 'text-anchor': 'end' }, svg).textContent = x.name;
+    const g = s('g', { class: 'stack-row' }, svg);
+    let cx = m.l;
+    x.parts.forEach(q => { const len = (q.n / max) * iw; s('rect', { class: 'seg', x: cx, y: by, width: Math.max(len, 1), height: barH, rx: 3, style: `fill:${q.color}` }, g); cx += len; });
+    s('text', { class: 'bar-val', x: cx + 8, y: by + barH / 2 + 4.5 }, svg).textContent = fmt(tot(x));
+    const hit = s('rect', { class: 'bar-hit', x: 0, y: y0, width: W, height: rowH, tabindex: 0, role: 'img',
+      'aria-label': `${x.name}: ${fmt(tot(x))} ${o.unit}. ${x.parts.map(q => `${fmt(q.n)} ${q.label.toLowerCase()}`).join(', ')}` }, svg);
+    const on = () => { g.classList.add('hot'); tip.show([h('p', { class: 'tip-head', text: x.head || x.name }),
+      ...x.parts.map(q => h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: q.label }), h('span', { class: 'tip-val', text: fmt(q.n) })))], cx, y0, svg.getBoundingClientRect().width / W || 1); };
+    const off = () => { g.classList.remove('hot'); tip.hide(); };
+    hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off); hit.addEventListener('focus', on); hit.addEventListener('blur', off);
+  });
+}
+
 /* ---------- IWRS awards: stage of the awards of the year, and awards per year ---------- */
 function renderAwards() {
   const A = window.IWRS_AWARDS, sec = $('awards');
@@ -527,31 +553,8 @@ function renderAwards() {
   const host1 = h('div', { class: 'chart' });
   grid.append(h('div', { class: 'panel' }, h('h3', { text: `Awards of ${year} by program and stage` }),
     h('ul', { class: 'legend' }, stages.map(st => h('li', {}, h('span', {}, h('i', { class: 'swatch', style: `background:${color(A.stages.indexOf(st))}` }), st)))), host1));
-  const draw1 = () => {
-    host1.replaceChildren();
-    const W = Math.max(host1.clientWidth, 280), narrow = W < 560, rowH = narrow ? 50 : 38, barH = 18;
-    const lw = Math.ceil(Math.max(...progs.map(x => textWidth(x.p))));
-    const m = { t: 6, r: 40, b: 6, l: narrow ? 4 : Math.min(lw + 20, Math.round(W * 0.45)) };
-    const iw = W - m.l - m.r, max = Math.max(...progs.map(x => x.n)), H = m.t + m.b + rowH * progs.length;
-    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Awards of ${year} by program and stage` }, host1);
-    const tip = makeTip(host1);
-    progs.forEach((x, i) => {
-      const y0 = m.t + i * rowH, by = narrow ? y0 + 24 : y0 + (rowH - barH) / 2;
-      if (narrow) s('text', { class: 'bar-name', x: m.l, y: y0 + 14 }, svg).textContent = x.p;
-      else s('text', { class: 'bar-name', x: m.l - 12, y: y0 + rowH / 2 + 4.5, 'text-anchor': 'end' }, svg).textContent = x.p;
-      const g = s('g', { class: 'stack-row' }, svg);
-      let cx = m.l;
-      const parts = stages.map(st => ({ st, n: sum(r => r.year === year && r.program === x.p && r.stage === st) })).filter(q => q.n);
-      parts.forEach(q => { const len = (q.n / max) * iw; s('rect', { class: 'seg', x: cx, y: by, width: Math.max(len, 1), height: barH, rx: 3, style: `fill:${color(A.stages.indexOf(q.st))}` }, g); cx += len; });
-      s('text', { class: 'bar-val', x: cx + 8, y: by + barH / 2 + 4.5 }, svg).textContent = fmt(x.n);
-      const hit = s('rect', { class: 'bar-hit', x: 0, y: y0, width: W, height: rowH, tabindex: 0, role: 'img',
-        'aria-label': `${x.p}: ${fmt(x.n)} awards in ${year}. ${parts.map(q => `${fmt(q.n)} ${q.st.toLowerCase()}`).join(', ')}` }, svg);
-      const on = () => { g.classList.add('hot'); tip.show([h('p', { class: 'tip-head', text: `${x.p}, ${year}` }),
-        ...parts.map(q => h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: q.st }), h('span', { class: 'tip-val', text: fmt(q.n) })))], cx, y0, svg.getBoundingClientRect().width / W || 1); };
-      const off = () => { g.classList.remove('hot'); tip.hide(); };
-      hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off); hit.addEventListener('focus', on); hit.addEventListener('blur', off);
-    });
-  };
+  const draw1 = () => drawStacked(host1, { rows: progs.map(x => ({ name: x.p, head: `${x.p}, ${year}`, parts: stages.map(st => ({ label: st, color: color(A.stages.indexOf(st)),
+      n: sum(r => r.year === year && r.program === x.p && r.stage === st) })).filter(q => q.n) })), unit: 'awards', aria: `Awards of ${year} by program and stage` });
 
   // panel 2: awards per year, for the programs that have records before the latest year
   const hist = A.programs.filter(p => A.rows.some(r => r.program === p && r.year < year));
@@ -564,13 +567,33 @@ function renderAwards() {
     jobs.push(() => drawBars(host, { rows: rows.map(x => ({ key: x.y, label: String(x.y), short: String(x.y), value: x.n, share: 100 * x.n / total, color: `var(--s${k + 1})`, dim: false })),
       valueLabel: 'Awards', shareLabel: `Share of the awards of ${p}`, unit: 'awards', aria: `${p}: awards per year, ${fmt(total)} in total` }));
   });
+  // panels 3 and 4: Student Research applications of the year by theme and by animal group, split into awarded and not awarded
+  const S = A.student;
+  if (S && S.rows && S.rows.length) {
+    const apps = S.rows.reduce((a, r) => a + r.applications, 0), won = S.rows.reduce((a, r) => a + r.awarded, 0);
+    const by = key => { const m = new Map(); S.rows.forEach(r => { const v = m.get(r[key]) || { a: 0, w: 0 }; v.a += r.applications; v.w += r.awarded; m.set(r[key], v); });
+      return [...m].map(([name, v]) => ({ name, a: v.a, w: v.w })); };
+    const rowsOf = list => list.map(v => ({ name: v.name, head: `${v.name}, Student Research ${S.year}`, parts: [{ label: 'Awarded', color: 'var(--accent)', n: v.w }, { label: 'Not awarded', color: 'var(--other)', n: v.a - v.w }].filter(q => q.n) }));
+    const themes = by('theme').sort((a, b) => S.themes.indexOf(a.name) - S.themes.indexOf(b.name));
+    const groups = by('group').sort((a, b) => b.a - a.a || a.name.localeCompare(b.name));
+    const mk = (title, list, aria) => {
+      const host = h('div', { class: 'chart' });
+      grid.append(h('div', { class: 'panel' }, h('h3', { text: title }), h('p', { class: 'sub', text: `${fmt(apps)} applications, ${fmt(won)} awarded` }),
+        h('ul', { class: 'legend' }, [['Awarded', 'var(--accent)'], ['Not awarded', 'var(--other)']].map(([t, c]) => h('li', {}, h('span', {}, h('i', { class: 'swatch', style: `background:${c}` }), t)))), host));
+      jobs.push(() => drawStacked(host, { rows: rowsOf(list), unit: 'applications', aria }));
+    };
+    mk(`Student Research ${S.year}: applications by theme`, themes, `Student Research ${S.year}: applications by theme, awarded and not awarded`);
+    mk(`Student Research ${S.year}: applications by animal group`, groups, `Student Research ${S.year}: applications by animal group, awarded and not awarded`);
+  }
   jobs.forEach(f => f());
   renderAwards.redraw = () => jobs.forEach(f => f());
 
   const prior = A.rows.filter(r => r.year < year && r.stage.startsWith('Report'));
   const subm = prior.filter(r => r.stage === 'Report submitted').reduce((a, r) => a + r.n, 0), notDue = prior.filter(r => r.stage === 'Report not yet due').reduce((a, r) => a + r.n, 0);
-  $('note-awards').textContent = `Counts of awards, not amounts. Before ${year} the sheet only has records for ${hist.map(p => p).join(' and ')}. Of their ${fmt(subm + notDue)} awards before ${year}, ${fmt(subm)} have a report submitted and ${fmt(notDue)} ${notDue === 1 ? 'has' : 'have'} a report not yet due. The stages are the ones written in the sheet.`;
+  $('note-awards').textContent = `Counts of awards, not amounts. Before ${year} the sheet only has records for ${hist.map(p => p).join(' and ')}. Of their ${fmt(subm + notDue)} awards before ${year}, ${fmt(subm)} have a report submitted and ${fmt(notDue)} ${notDue === 1 ? 'has' : 'have'} a report not yet due. The stages are the ones written in the sheet.${S && S.rows && S.rows.length ? ` The theme of an application is the category that the applicant chose (sentience or welfare), which is not the theme of the papers counted above. The animal group was coded from the title of the application with the groups of this page; “Not named in the title” is an application that does not name the animal.` : ''}`;
   $('table-awards').replaceChildren(table(['Year', 'Program', 'Stage', 'Awards'], A.rows.slice().sort((a, b) => b.year - a.year || A.programs.indexOf(a.program) - A.programs.indexOf(b.program) || A.stages.indexOf(a.stage) - A.stages.indexOf(b.stage)).map(r => [r.year, r.program, r.stage, r.n])));
+  if (S && S.rows && S.rows.length) $('table-awards').append(h('h3', { text: `Student Research ${S.year}: applications` }),
+    table(['Theme', 'Animal group', 'Applications', 'Awarded'], S.rows.map(r => [r.theme, r.group, r.applications, r.awarded])));
 }
 
 /* ---------- csv downloads ---------- */
