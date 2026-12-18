@@ -119,6 +119,7 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   10 papers on `validation_sample_2s.csv`.
 
 ## 2026-12-18 Result of the sample of 140 (labelled by IWRS reviewers)
+- Two IWRS reviewers divided the 140 between them, with no overlap, so the agreement between reviewers could not be measured.
 - The sheet came back with 140 rows, all of them the drawn subsample. Six rows could not be compared: two with `?`, three
   with an answer that carried a doubt ("2/?", "0/?", "1?"), counted as `?` by a rule fixed before looking at any agreement, and
   one blank. Free-text reasons outside the list were mapped to the closest code and kept in the notes. 134 papers compared.
