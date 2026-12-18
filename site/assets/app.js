@@ -543,7 +543,7 @@ function renderAwards() {
   const year = Math.max(...A.rows.map(r => r.year)), years = [...new Set(A.rows.map(r => r.year))].sort();
   const sum = f => A.rows.filter(f).reduce((a, r) => a + r.n, 0);
   const nYear = sum(r => r.year === year);
-  $('s-awards').textContent = `${fmt(nYear)} awards in ${year}, in ${A.programs.filter(p => sum(r => r.year === year && r.program === p)).length} programs, and the awards per year of the programs that have earlier records.`;
+  $('s-awards').textContent = `Awards per year of the programs that have earlier records, and ${fmt(nYear)} awards in ${year}, in ${A.programs.filter(p => sum(r => r.year === year && r.program === p)).length} programs.`;
   const grid = $('awards-grid'), grid2 = $('awards-grid2'); grid.replaceChildren(); grid2.replaceChildren();
   const color = i => `var(--s${[0, 4, 1, 3, 5][i]})`;
 
