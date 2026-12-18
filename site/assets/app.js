@@ -587,7 +587,7 @@ function renderAwards() {
   jobs.forEach(f => f());
   renderAwards.redraw = () => jobs.forEach(f => f());
 
-  $('note-awards').textContent = `Counts of awards, not amounts. Before ${year} we offered awards only for ${hist.join(' and ')}.${S && S.rows && S.rows.length ? ` The theme of an application is the category that the applicant chose (sentience or welfare), which is not the theme of the papers counted above. The animal group was coded from the title of the application with the groups of this page; “Not named in the title” is an application that does not name the animal.` : ''}`;
+  $('note-awards').textContent = `Counts of awards, not amounts. Before ${year} we offered awards only for ${hist.join(' and ')}.${S && S.rows && S.rows.length ? ` Sentience and Welfare are the two categories that applicants could choose when they applied. They are not the themes used for the papers above. The animal group was coded from the title of the application with the groups of this page; “Not named in the title” is an application that does not name the animal.` : ''}`;
   $('table-awards').replaceChildren(table(['Year', 'Program', 'Stage', 'Awards'], A.rows.slice().sort((a, b) => b.year - a.year || A.programs.indexOf(a.program) - A.programs.indexOf(b.program) || A.stages.indexOf(a.stage) - A.stages.indexOf(b.stage)).map(r => [r.year, r.program, r.stage, r.n])));
   if (S && S.rows && S.rows.length) $('table-awards').append(h('h3', { text: `Student Research ${S.year}: applications` }),
     table(['Theme', 'Animal group', 'Applications', 'Awarded'], S.rows.map(r => [r.theme, r.group, r.applications, r.awarded])));
