@@ -23,4 +23,10 @@ stopifnot(n(cc, "ALL_INVERTEBRATES", "ANY", 2025) == 2, n(cc, "ALL_INVERTEBRATES
 cf <- core_counts_from_table(t1[t1$on_topic, ], cfg, this_year = 2026L)
 stopifnot(n(cf, "ALL_INVERTEBRATES", "ANY", 2025) == 1, n(cf, "cephalopods", "sentience", 2025) == 0,
           n(cf, "ALL_INVERTEBRATES", "ANY", 2026) == 1)
+# where the papers of the reviewers' sample sit
+hum <- data.frame(openalex_id = c("W1", "W2", "W3", "W9", "W8", "W7"), relevance = c("2", "1", "0", "1", "0", "?"), stringsAsFactors = FALSE)
+sc <- sample_check_cells(hum, t1)
+g <- function(r, o) sc$n[sc$region == r & sc$reviewers_on == o]
+stopifnot(sum(sc$n) == 5, g("counted", TRUE) == 1, g("set_aside", TRUE) == 1, g("outside", TRUE) == 1, g("outside", FALSE) == 1,
+          g("counted", FALSE) == 1, g("set_aside", FALSE) == 0)
 cat("test_llm_filter: ok\n")

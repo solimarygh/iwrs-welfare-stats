@@ -57,6 +57,8 @@ if (file.exists(hum_path) && file.exists(cls_path)) {
   adj_path <- "data/validation/sample_adjusted.csv"      # unclear or blank answers that the project author settled afterwards
   sm$adjusted_n <- if (file.exists(adj_path)) nrow(utils::read.csv(adj_path, stringsAsFactors = FALSE)) else 0L
   sm$agreement_measured <- TRUE
+  # where the sample papers sit (outside the core, set aside, counted) and what the reviewers said: the figure "How the numbers were checked"
+  utils::write.csv(sample_check_cells(hum, tbl), "data/processed/sample_check_cells.csv", row.names = FALSE)
 }
 utils::write.csv(sm, "data/processed/label_filter.csv", row.names = FALSE)
 print(sm)

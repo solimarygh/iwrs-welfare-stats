@@ -21,6 +21,13 @@ if (file.exists(core_path)) {
     data$meta$labels <- list(by = "Claude", kept = lf$kept, total = lf$core_total, kept_core = lf$kept_core,
                              doubtful_pending = lf$doubtful_pending, resolved_by_person = lf$resolved_by_person,
                              agreement_measured = lf$agreement_measured)
+    # the figure "How the numbers were checked": the retrieved papers, the strict core, the papers counted and where the reviewers' sample sits
+    if (file.exists("data/processed/sample_check_cells.csv") && file.exists("data/processed/records_meta.csv")) {
+      cells <- utils::read.csv("data/processed/sample_check_cells.csv", stringsAsFactors = FALSE)
+      n_retrieved <- length(utils::count.fields("data/processed/records_meta.csv", sep = ",", quote = "\"", skip = 1))
+      data$meta$check <- list(retrieved = n_retrieved, core = lf$core_total, counted = lf$kept,
+                              cells = lapply(seq_len(nrow(cells)), function(i) as.list(cells[i, ])))
+    }
     for (k in c("sample_n", "agree_n", "agree_pct", "kappa", "found_n", "found_k", "claim_n", "claim_k", "adjusted_n")) if (!is.null(lf[[k]])) data$meta$labels[[k]] <- lf[[k]]
   }
 } else {

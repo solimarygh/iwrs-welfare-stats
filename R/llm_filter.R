@@ -32,3 +32,17 @@ core_counts_from_table <- function(tbl, cfg, this_year) {
   out <- core_counts_by_year(rec, cfg, this_year = this_year)
   out[out$state_block != "BROAD", ]
 }
+
+# Where each paper of the reviewers' sample sits, and what the reviewers said about it. `hum` has openalex_id and relevance
+# (the codes of the reviewers: only the clear ones, 0, 1 or 2); `tbl` is the labelled table of core papers (columns
+# openalex_id and on_topic). Regions: "outside" (not in the strict core), "set_aside" (core paper that the reading put at 0)
+# and "counted" (core paper that the page counts). Returns the number of sample papers per region and answer of the reviewers.
+sample_check_cells <- function(hum, tbl) {
+  hum <- hum[hum$relevance %in% c("0", "1", "2"), ]
+  m <- match(hum$openalex_id, tbl$openalex_id)
+  region <- ifelse(is.na(m), "outside", ifelse(tbl$on_topic[m], "counted", "set_aside"))
+  on <- hum$relevance %in% c("1", "2")
+  out <- expand.grid(region = c("outside", "set_aside", "counted"), reviewers_on = c(TRUE, FALSE), stringsAsFactors = FALSE)
+  out$n <- mapply(function(r, o) sum(region == r & on == o), out$region, out$reviewers_on)
+  out
+}
