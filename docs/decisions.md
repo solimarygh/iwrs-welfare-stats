@@ -135,6 +135,17 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
   tens of points (in the welfare block, 56% with Claude's labels on the sample against 27% on the whole core). The agreement
   and the error rates above are what the sample is used for; the counts come from the labels of the whole core.
 
+## 2026-12-18 The 42 doubtful papers decided by a person; the page now reports the agreement
+- A reviewer decided the 42 papers where Claude had low confidence (the decision is in the column `human_label` of the sheet;
+  `relevance` was left empty). Of the 37 that Claude had as 1: 10 became 0, 23 stayed 1 and 4 became 2. Of the 3 that Claude
+  had as 0: 2 stayed 0 and 1 became 2. The 2 that Claude had as 2 stayed 2. Counted papers: 501 to 492 (core 358, indirect 134);
+  2026: 76 to 73; 2025: 69 to 67. The decisions are in `data/validation/doubtful_resolved.csv`.
+- Step 16 now computes the agreement with the reviewers from `data/validation/labels_2s.csv` and Claude's blind labels of the
+  sample, and the page quotes it (140 papers drawn, 134 with a clear answer, 94% agreement, kappa 0.88; 49 of the 56 papers on
+  topic for the reviewers were on topic for Claude, and 49 of Claude's 50). The notice at the top no longer says "Preliminary"
+  and the saved images no longer carry the preliminary line.
+- If the doubtful answers of the sample are resolved later, the agreement is recomputed by running steps 4, 16, 7 and 5.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.

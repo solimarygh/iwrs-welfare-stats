@@ -712,9 +712,19 @@ function renderPapers() {
   const L = D.meta.labels;
   if (L) {
     const fmt = n => n.toLocaleString('en-GB');
-    $('notice-text').innerHTML = `<strong>Preliminary.</strong> The broad search and the strict rule retrieved ${fmt(L.total)} papers. Each was then read by Claude (title and abstract, against the labelling guide of the project), which kept ${fmt(L.kept)} as about the animals' sentience, emotion, consciousness, welfare or pain, and set aside the rest (mostly human welfare, venom pharmacology, clinical cases and production studies). ${L.agreement_measured ? 'Agreement with a person reading the same papers was measured.' : 'The agreement with a person reading the same papers has not been measured yet: it will be checked on a random sample, and a person will decide the papers Claude was unsure about.'} Until then, treat each number as an approximation.`;
+    const low = L.doubtful_pending + L.resolved_by_person;
+    const lowText = !low ? '' : L.doubtful_pending === 0 ? ` A person decided the ${fmt(low)} papers where Claude was unsure.`
+      : L.resolved_by_person ? ` A person has decided ${fmt(L.resolved_by_person)} of the ${fmt(low)} papers where Claude was unsure, and a person will decide the rest.`
+      : ` A person will decide the ${fmt(low)} papers where Claude was unsure.`;
+    const meas = L.agreement_measured && L.agree_n
+      ? ` Two IWRS reviewers labelled a random sample of ${fmt(L.sample_n)} papers. For ${fmt(L.agree_n)} of them the reviewers gave a clear answer, and their labels and Claude's agreed on ${L.agree_pct}% (kappa ${Number(L.kappa).toFixed(2)}). Of the ${fmt(L.found_n)} papers the reviewers put on topic, Claude put ${fmt(L.found_k)} on topic; of the ${fmt(L.claim_n)} papers Claude put on topic, ${fmt(L.claim_k)} were on topic for the reviewers.`
+      : ' The agreement with a person reading the same papers has not been measured yet: it will be checked on a random sample.';
+    $('notice-text').innerHTML = `<strong>${L.agreement_measured ? 'How these numbers were checked.' : 'Preliminary.'}</strong> The broad search and the strict rule retrieved ${fmt(L.total)} papers. Each was then read by Claude (title and abstract, against the labelling guide of the project), which kept ${fmt(L.kept)} as about the animals' sentience, emotion, consciousness, welfare or pain, and set aside the rest (mostly human welfare, venom pharmacology, clinical cases and production studies).${lowText}${meas} ${L.agreement_measured ? 'Treat each number as an approximation.' : 'Until then, treat each number as an approximation.'}`;
     $('m-labels').hidden = false;
-    $('m-labels').innerHTML = `<strong>Labels.</strong> Each of the ${fmt(L.total)} papers that pass the strict rule has a label: core (${fmt(L.kept_core)}), indirect (${fmt(L.kept - L.kept_core)}) or not on topic (${fmt(L.total - L.kept)}). Counts and lists use the core and indirect papers. ${fmt(L.doubtful_pending)} labels have low confidence; ${L.resolved_by_person ? `a person has decided ${fmt(L.resolved_by_person)} of them so far, and the rest` : 'until a person decides, they'} keep their label. The label of every paper is in the download list.`;
+    const lowLabels = !low ? '' : L.doubtful_pending === 0 ? ` ${fmt(low)} labels had low confidence, and a person decided all of them.`
+      : L.resolved_by_person ? ` ${fmt(low)} labels have low confidence; a person has decided ${fmt(L.resolved_by_person)} of them so far, and the rest keep their label.`
+      : ` ${fmt(low)} labels have low confidence; until a person decides, they keep their label.`;
+    $('m-labels').innerHTML = `<strong>Labels.</strong> Each of the ${fmt(L.total)} papers that pass the strict rule has a label: core (${fmt(L.kept_core)}), indirect (${fmt(L.kept - L.kept_core)}) or not on topic (${fmt(L.total - L.kept)}). Counts and lists use the core and indirect papers.${lowLabels} The label of every paper is in the download list.`;
     const dl = $('dl-labelled'); if (dl) dl.hidden = false;
     const dp = $('dl-papers'); if (dp) dp.lastChild.textContent = ` The ${fmt(L.kept)} papers counted as on topic, with title, authors, journal, DOI, animal groups, themes and the label.`;
     const dc = $('dl-counts'); if (dc) dc.lastChild.textContent = ' Papers per year by animal group and theme, counting the papers kept by the reading.';

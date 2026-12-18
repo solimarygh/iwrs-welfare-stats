@@ -40,7 +40,21 @@ doubtful <- tbl$label_confidence == "low" & tbl$label_by == "claude"
 sm <- data.frame(core_total = nrow(tbl), kept = nrow(kept), not_on_topic = sum(!tbl$on_topic),
                  kept_core = sum(tbl$label == "2"), kept_indirect = sum(tbl$label == "1"),
                  doubtful_pending = sum(doubtful), resolved_by_person = sum(tbl$label_by == "person"),
-                 agreement_measured = any(file.exists(sprintf("data/validation/llm_labels_sample%s.csv", c("_2", "_2s")))))
+                 agreement_measured = FALSE)
+# agreement of the reviewers' labels with Claude's on the random sample (steps 4 and 15 produce the two files)
+hum_path <- "data/validation/labels_2s.csv"; cls_path <- "data/validation/claude_labels_sample_2.csv"
+if (file.exists(hum_path) && file.exists(cls_path)) {
+  hum <- utils::read.csv(hum_path, stringsAsFactors = FALSE, colClasses = "character")
+  cls <- utils::read.csv(cls_path, stringsAsFactors = FALSE, colClasses = "character")
+  both <- merge(hum[, c("openalex_id", "relevance")], cls[, c("openalex_id", "relevance")], by = "openalex_id", suffixes = c("_h", "_c"))
+  both <- both[both$relevance_h %in% c("0", "1", "2"), ]
+  h_on <- both$relevance_h %in% c("1", "2"); c_on <- both$relevance_c %in% c("1", "2")
+  po <- mean(h_on == c_on); pe <- mean(h_on) * mean(c_on) + (1 - mean(h_on)) * (1 - mean(c_on))
+  sm$sample_n <- nrow(utils::read.csv("data/validation/sample_ids_2s.csv", stringsAsFactors = FALSE))    # papers drawn for the reviewers
+  sm$agree_n <- nrow(both); sm$agree_pct <- round(100 * po); sm$kappa <- round((po - pe) / (1 - pe), 2)
+  sm$found_n <- sum(h_on); sm$found_k <- sum(h_on & c_on); sm$claim_n <- sum(c_on); sm$claim_k <- sum(h_on & c_on)
+  sm$agreement_measured <- TRUE
+}
 utils::write.csv(sm, "data/processed/label_filter.csv", row.names = FALSE)
 print(sm)
 
