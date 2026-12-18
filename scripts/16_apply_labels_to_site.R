@@ -3,7 +3,7 @@
 # Reads only tracked files: data/processed/core_papers.csv, data/processed/core_counts_by_year.csv (the unfiltered
 # counts, which it checks itself against) and data/validation/claude_labels_core.csv. If
 # data/validation/doubtful_resolved.csv exists (columns openalex_id, relevance: the decision of a person on a doubtful
-# paper), that decision replaces the model's label.
+# paper, or a correction of a confident label), that decision replaces the model's label.
 # Writes data/processed/core_papers_labelled.csv (all core papers with their label), core_papers_filtered.csv (the
 # kept ones), core_counts_by_year_filtered.csv and label_filter.csv (the figures the page quotes), site/papers.js
 # (the kept papers of the latest year) and the files of site/downloads/. Then run step 5 to rebuild site/data.js.
@@ -39,7 +39,8 @@ utils::write.csv(kept[, setdiff(names(kept), c("on_topic", "label_reason"))], "d
 doubtful <- tbl$label_confidence == "low" & tbl$label_by == "claude"
 sm <- data.frame(core_total = nrow(tbl), kept = nrow(kept), not_on_topic = sum(!tbl$on_topic),
                  kept_core = sum(tbl$label == "2"), kept_indirect = sum(tbl$label == "1"),
-                 doubtful_pending = sum(doubtful), resolved_by_person = sum(tbl$label_by == "person"),
+                 doubtful_pending = sum(doubtful), resolved_by_person = sum(tbl$label_by == "person" & tbl$label_confidence == "low"),
+                 corrected_by_person = sum(tbl$label_by == "person" & tbl$label_confidence != "low"),
                  agreement_measured = FALSE)
 # agreement of the reviewers' labels with Claude's on the random sample (steps 4 and 15 produce the two files)
 hum_path <- "data/validation/labels_2s.csv"; cls_path <- "data/validation/claude_labels_sample_2.csv"

@@ -158,7 +158,7 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 ## 2026-12-18 Consultation on artworks: the rule is confirmed
 - Two reviewers had left in doubt the two artworks on invertebrate sentience ("Beyond the needle", "Tentacular Aesthetics"). A philosopher outside the project, consulted by the author, answered that they should be excluded and agreed with the rule: a work of art or literature about how art makes people feel about the animal does not count, and only a work that argues about the animal's own experience does. The fact that such works show the topic spreading to other areas is not a reason to count them.
 - No label changes: both papers were already 0. The rule is now stated in `docs/labeling_guide.md`.
-- To check: the 2017 literary study of lobster pain in Beckett's "Dante and the Lobster" is still counted as 1 (indirect, Claude's medium confidence). Under this rule it would be 0 unless its abstract shows that it argues about the lobster's own experience. Its abstract has to be read before deciding; if it becomes 0, the counted papers go from 492 to 491.
+- Applied the rule to the one counted humanities paper: the 2017 literary study of lobster pain in Beckett's "Dante and the Lobster" (Claude had 1, medium confidence) became 0 by decision of the author. It is in `data/validation/doubtful_resolved.csv` although Claude was not unsure of it; step 16 counts it apart (`corrected_by_person`), so the page still says that a person decided the 42 papers where Claude was unsure. Counted papers: 492 to 491 (core 358, indirect 134 to 133; 2017 loses one).
 
 ## Open
 - Final list of excluded fields, after reading `04b`.
