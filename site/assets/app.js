@@ -487,6 +487,28 @@ function renderEvents() {
     if (u && /^https?:\/\//.test(u)) { const td = tr.lastElementChild, a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
 }
 
+/* vertical columns: rows of {label, value}; the label sits on the x axis */
+function drawColumns(host, o) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 260), H = 200, m = { t: 26, r: 8, b: 28, l: 8 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, n = o.rows.length, max = Math.max(...o.rows.map(r => r.value), 1);
+  const slot = iw / n, bw = Math.min(slot * 0.6, 56);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': o.aria }, host);
+  const tip = makeTip(host);
+  s('line', { class: 'axis', x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih }, svg);
+  o.rows.forEach((r, i) => {
+    const cx = m.l + slot * (i + 0.5), len = (r.value / max) * ih, x = cx - bw / 2, y = m.t + ih - len, rad = Math.min(4, bw / 2, len);
+    const bar = s('path', { class: 'bar', style: `fill:${o.color}`, d: `M${x},${m.t + ih}L${x},${y + rad}Q${x},${y} ${x + rad},${y}L${x + bw - rad},${y}Q${x + bw},${y} ${x + bw},${y + rad}L${x + bw},${m.t + ih}Z` }, svg);
+    s('text', { class: 'bar-val', x: cx, y: y - 7, 'text-anchor': 'middle' }, svg).textContent = fmt(r.value);
+    s('text', { class: 'tick', x: cx, y: H - 8, 'text-anchor': 'middle' }, svg).textContent = r.label;
+    const hit = s('rect', { class: 'bar-hit', x: m.l + slot * i, y: 0, width: slot, height: H, tabindex: 0, role: 'img', 'aria-label': `${r.label}: ${fmt(r.value)} ${o.unit.toLowerCase()}` }, svg);
+    const on = () => { bar.classList.add('hot'); tip.show([h('p', { class: 'tip-head', text: r.label }),
+      h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.unit }), h('span', { class: 'tip-val', text: fmt(r.value) }))], cx, y, svg.getBoundingClientRect().width / W || 1); };
+    const off = () => { bar.classList.remove('hot'); tip.hide(); };
+    hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off); hit.addEventListener('focus', on); hit.addEventListener('blur', off);
+  });
+}
+
 /* stacked horizontal bars: rows of {name, head, parts:[{label, n, color}]}; the bar of each row is split by part */
 function drawStacked(host, o) {
   host.replaceChildren();
@@ -520,17 +542,16 @@ function renderAwards() {
   sec.hidden = false;
   const year = Math.max(...A.rows.map(r => r.year)), years = [...new Set(A.rows.map(r => r.year))].sort();
   const sum = f => A.rows.filter(f).reduce((a, r) => a + r.n, 0);
-  const asOf = new Date(A.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const nYear = sum(r => r.year === year);
-  $('s-awards').textContent = `${fmt(nYear)} awards in ${year}, in ${A.programs.filter(p => sum(r => r.year === year && r.program === p)).length} programs, and the awards per year of the programs that have earlier records. Stage of each award in the tracking sheet of IWRS as of ${asOf}. This section does not change with the filters above.`;
-  const grid = $('awards-grid'); grid.replaceChildren();
+  $('s-awards').textContent = `${fmt(nYear)} awards in ${year}, in ${A.programs.filter(p => sum(r => r.year === year && r.program === p)).length} programs, and the awards per year of the programs that have earlier records.`;
+  const grid = $('awards-grid'), grid2 = $('awards-grid2'); grid.replaceChildren(); grid2.replaceChildren();
   const color = i => `var(--s${[0, 4, 1, 3, 5][i]})`;
 
   // panel 1: the awards of the latest year, by program, split by stage
   const progs = A.programs.map(p => ({ p, n: sum(r => r.year === year && r.program === p) })).filter(x => x.n).sort((a, b) => b.n - a.n);
   const stages = A.stages.filter(st => A.rows.some(r => r.year === year && r.stage === st));
   const host1 = h('div', { class: 'chart' });
-  grid.append(h('div', { class: 'panel' }, h('h3', { text: `Awards of ${year} by program and stage` }),
+  grid2.append(h('div', { class: 'panel' }, h('h3', { text: `Awards of ${year} by program and stage` }),
     h('ul', { class: 'legend' }, stages.map(st => h('li', {}, h('span', {}, h('i', { class: 'swatch', style: `background:${color(A.stages.indexOf(st))}` }), st)))), host1));
   const draw1 = () => drawStacked(host1, { rows: progs.map(x => ({ name: x.p, head: `${x.p}, ${year}`, parts: stages.map(st => ({ label: st, color: color(A.stages.indexOf(st)),
       n: sum(r => r.year === year && r.program === x.p && r.stage === st) })).filter(q => q.n) })), unit: 'awards', aria: `Awards of ${year} by program and stage` });
@@ -543,8 +564,7 @@ function renderAwards() {
     const total = rows.reduce((a, x) => a + x.n, 0);
     const host = h('div', { class: 'chart' });
     grid.append(h('div', { class: 'panel' }, h('h3', { text: `${p}: awards per year` }), h('p', { class: 'sub', text: `${fmt(total)} awards, ${years[0]} to ${year}` }), host));
-    jobs.push(() => drawBars(host, { rows: rows.map(x => ({ key: x.y, label: String(x.y), short: String(x.y), value: x.n, share: 100 * x.n / total, color: `var(--s${k + 1})`, dim: false })),
-      valueLabel: 'Awards', shareLabel: `Share of the awards of ${p}`, unit: 'awards', aria: `${p}: awards per year, ${fmt(total)} in total` }));
+    jobs.push(() => drawColumns(host, { rows: rows.map(x => ({ label: String(x.y), value: x.n })), color: `var(--s${k + 1})`, unit: 'Awards', aria: `${p}: awards per year, ${fmt(total)} in total` }));
   });
   // panels 3 and 4: Student Research applications of the year by theme and by animal group, split into awarded and not awarded
   const S = A.student;
@@ -557,7 +577,7 @@ function renderAwards() {
     const groups = by('group').sort((a, b) => b.a - a.a || a.name.localeCompare(b.name));
     const mk = (title, list, aria) => {
       const host = h('div', { class: 'chart' });
-      grid.append(h('div', { class: 'panel' }, h('h3', { text: title }), h('p', { class: 'sub', text: `${fmt(apps)} applications, ${fmt(won)} awarded` }),
+      grid2.append(h('div', { class: 'panel' }, h('h3', { text: title }), h('p', { class: 'sub', text: `${fmt(apps)} applications, ${fmt(won)} awarded` }),
         h('ul', { class: 'legend' }, [['Awarded', 'var(--accent)'], ['Not awarded', 'var(--other)']].map(([t, c]) => h('li', {}, h('span', {}, h('i', { class: 'swatch', style: `background:${c}` }), t)))), host));
       jobs.push(() => drawStacked(host, { rows: rowsOf(list), unit: 'applications', aria }));
     };

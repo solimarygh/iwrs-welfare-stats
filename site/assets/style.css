@@ -257,3 +257,4 @@ input[type="search"] { font: inherit; font-size: 15px; padding: 8px 12px; border
 .stack-row .seg { stroke: var(--surface); stroke-width: 2; }
 .stack-row.hot .seg { stroke: var(--ink-2); stroke-width: 2; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+#awards-grid2 { margin-top: 36px; }
