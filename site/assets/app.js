@@ -201,7 +201,7 @@ function drawBars(host, o) {
       d: `M${m.l},${by}L${m.l + len - rad},${by}Q${m.l + len},${by} ${m.l + len},${by + rad}L${m.l + len},${by + barH - rad}Q${m.l + len},${by + barH} ${m.l + len - rad},${by + barH}L${m.l},${by + barH}Z` }, svg);
     s('text', { class: 'bar-val', x: m.l + len + 8, y: by + barH / 2 + 4.5 }, svg).textContent = fmt(r.value);
     const hit = s('rect', { class: 'bar-hit', x: 0, y: y0, width: W, height: rowH, tabindex: 0, role: 'img',
-      'aria-label': `${r.label}: ${fmt(r.value)} papers, ${r.share.toFixed(1)}% ${(o.shareLabel || 'of its literature').toLowerCase()}` }, svg);
+      'aria-label': `${r.label}: ${fmt(r.value)} ${o.unit || 'papers'}, ${r.share.toFixed(1)}% ${(o.shareLabel || 'of its literature').toLowerCase()}` }, svg);
     const on = () => { if (bar) bar.classList.add('hot');
       tip.show([h('p', { class: 'tip-head', text: r.label }),
         h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.valueLabel || 'Papers' }), h('span', { class: 'tip-val', text: fmt(r.value) })),
@@ -506,6 +506,71 @@ function renderEvents() {
   // titles become links when the entry has a public address
   [...$('table-events').querySelectorAll('tbody tr')].forEach((tr, i) => { const u = items[i].url;
     if (u && /^https?:\/\//.test(u)) { const td = tr.lastElementChild, a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
+}
+
+/* ---------- IWRS awards: stage of the awards of the year, and awards per year ---------- */
+function renderAwards() {
+  const A = window.IWRS_AWARDS, sec = $('awards');
+  if (!A || !A.rows || !A.rows.length) return;
+  sec.hidden = false;
+  const year = Math.max(...A.rows.map(r => r.year)), years = [...new Set(A.rows.map(r => r.year))].sort();
+  const sum = f => A.rows.filter(f).reduce((a, r) => a + r.n, 0);
+  const asOf = new Date(A.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const nYear = sum(r => r.year === year);
+  $('s-awards').textContent = `${fmt(nYear)} awards in ${year}, in ${A.programs.filter(p => sum(r => r.year === year && r.program === p)).length} programs, and the awards per year of the programs that have earlier records. Stage of each award in the tracking sheet of IWRS as of ${asOf}. This section does not change with the filters above.`;
+  const grid = $('awards-grid'); grid.replaceChildren();
+  const color = i => `var(--s${[0, 4, 1, 3, 5][i]})`;
+
+  // panel 1: the awards of the latest year, by program, split by stage
+  const progs = A.programs.map(p => ({ p, n: sum(r => r.year === year && r.program === p) })).filter(x => x.n).sort((a, b) => b.n - a.n);
+  const stages = A.stages.filter(st => A.rows.some(r => r.year === year && r.stage === st));
+  const host1 = h('div', { class: 'chart' });
+  grid.append(h('div', { class: 'panel' }, h('h3', { text: `Awards of ${year} by program and stage` }),
+    h('ul', { class: 'legend' }, stages.map(st => h('li', {}, h('span', {}, h('i', { class: 'swatch', style: `background:${color(A.stages.indexOf(st))}` }), st)))), host1));
+  const draw1 = () => {
+    host1.replaceChildren();
+    const W = Math.max(host1.clientWidth, 280), narrow = W < 560, rowH = narrow ? 50 : 38, barH = 18;
+    const lw = Math.ceil(Math.max(...progs.map(x => textWidth(x.p))));
+    const m = { t: 6, r: 40, b: 6, l: narrow ? 4 : Math.min(lw + 20, Math.round(W * 0.45)) };
+    const iw = W - m.l - m.r, max = Math.max(...progs.map(x => x.n)), H = m.t + m.b + rowH * progs.length;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Awards of ${year} by program and stage` }, host1);
+    const tip = makeTip(host1);
+    progs.forEach((x, i) => {
+      const y0 = m.t + i * rowH, by = narrow ? y0 + 24 : y0 + (rowH - barH) / 2;
+      if (narrow) s('text', { class: 'bar-name', x: m.l, y: y0 + 14 }, svg).textContent = x.p;
+      else s('text', { class: 'bar-name', x: m.l - 12, y: y0 + rowH / 2 + 4.5, 'text-anchor': 'end' }, svg).textContent = x.p;
+      const g = s('g', { class: 'stack-row' }, svg);
+      let cx = m.l;
+      const parts = stages.map(st => ({ st, n: sum(r => r.year === year && r.program === x.p && r.stage === st) })).filter(q => q.n);
+      parts.forEach(q => { const len = (q.n / max) * iw; s('rect', { class: 'seg', x: cx, y: by, width: Math.max(len, 1), height: barH, rx: 3, style: `fill:${color(A.stages.indexOf(q.st))}` }, g); cx += len; });
+      s('text', { class: 'bar-val', x: cx + 8, y: by + barH / 2 + 4.5 }, svg).textContent = fmt(x.n);
+      const hit = s('rect', { class: 'bar-hit', x: 0, y: y0, width: W, height: rowH, tabindex: 0, role: 'img',
+        'aria-label': `${x.p}: ${fmt(x.n)} awards in ${year}. ${parts.map(q => `${fmt(q.n)} ${q.st.toLowerCase()}`).join(', ')}` }, svg);
+      const on = () => { g.classList.add('hot'); tip.show([h('p', { class: 'tip-head', text: `${x.p}, ${year}` }),
+        ...parts.map(q => h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: q.st }), h('span', { class: 'tip-val', text: fmt(q.n) })))], cx, y0, svg.getBoundingClientRect().width / W || 1); };
+      const off = () => { g.classList.remove('hot'); tip.hide(); };
+      hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off); hit.addEventListener('focus', on); hit.addEventListener('blur', off);
+    });
+  };
+
+  // panel 2: awards per year, for the programs that have records before the latest year
+  const hist = A.programs.filter(p => A.rows.some(r => r.program === p && r.year < year));
+  const jobs = [draw1];
+  hist.forEach((p, k) => {
+    const rows = years.map(y => ({ y, n: sum(r => r.program === p && r.year === y) })).filter(x => x.n);
+    const total = rows.reduce((a, x) => a + x.n, 0);
+    const host = h('div', { class: 'chart' });
+    grid.append(h('div', { class: 'panel' }, h('h3', { text: `${p}: awards per year` }), h('p', { class: 'sub', text: `${fmt(total)} awards, ${years[0]} to ${year}` }), host));
+    jobs.push(() => drawBars(host, { rows: rows.map(x => ({ key: x.y, label: String(x.y), short: String(x.y), value: x.n, share: 100 * x.n / total, color: `var(--s${k + 1})`, dim: false })),
+      valueLabel: 'Awards', shareLabel: `Share of the awards of ${p}`, unit: 'awards', aria: `${p}: awards per year, ${fmt(total)} in total` }));
+  });
+  jobs.forEach(f => f());
+  renderAwards.redraw = () => jobs.forEach(f => f());
+
+  const prior = A.rows.filter(r => r.year < year && r.stage.startsWith('Report'));
+  const subm = prior.filter(r => r.stage === 'Report submitted').reduce((a, r) => a + r.n, 0), notDue = prior.filter(r => r.stage === 'Report not yet due').reduce((a, r) => a + r.n, 0);
+  $('note-awards').textContent = `Counts of awards, not amounts. Before ${year} the sheet only has records for ${hist.map(p => p).join(' and ')}. Of their ${fmt(subm + notDue)} awards before ${year}, ${fmt(subm)} have a report submitted and ${fmt(notDue)} ${notDue === 1 ? 'has' : 'have'} a report not yet due. The stages are the ones written in the sheet.`;
+  $('table-awards').replaceChildren(table(['Year', 'Program', 'Stage', 'Awards'], A.rows.slice().sort((a, b) => b.year - a.year || A.programs.indexOf(a.program) - A.programs.indexOf(b.program) || A.stages.indexOf(a.stage) - A.stages.indexOf(b.stage)).map(r => [r.year, r.program, r.stage, r.n])));
 }
 
 /* ---------- csv downloads ---------- */
@@ -814,10 +879,11 @@ function renderPapers() {
 
   render();
   renderEvents();
+  renderAwards();
   drawCheck();
   drawMembers();
   let w = document.body.clientWidth, raf = 0;
   new ResizeObserver(() => { const nw = document.body.clientWidth; if (Math.abs(nw - w) < 2) return; w = nw;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }).observe(document.body);
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { render(); if (renderAwards.redraw) renderAwards.redraw(); }); }).observe(document.body);
 })();
 })();
