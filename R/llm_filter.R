@@ -6,7 +6,8 @@
 # openalex_id and relevance: the decision of a person on a doubtful paper, which replaces the model's label.
 attach_labels <- function(tbl, labels, resolved = NULL) {
   m <- match(tbl$openalex_id, labels$openalex_id)
-  if (anyNA(m)) stop(sum(is.na(m)), " core papers have no label.", call. = FALSE)
+  if (anyNA(m)) stop(sum(is.na(m)), " core papers have no label (they are new since the labels were made). Run scripts/14_export_for_reading.R with READ_SET = \"new\", ",
+                     "have Claude read them, add the labels to data/validation/claude_labels_core.csv and run scripts/15_import_claude_labels.R.", call. = FALSE)
   tbl$label <- as.character(labels$relevance[m])
   tbl$label_confidence <- labels$confidence[m]
   tbl$label_reason <- ifelse(is.na(labels$reason_if_0[m]), "", labels$reason_if_0[m])
