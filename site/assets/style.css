@@ -236,7 +236,8 @@ input[type="search"] { font: inherit; font-size: 15px; padding: 8px 12px; border
 
 /* nested squares: how the numbers were checked */
 .nest-wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 8px; }
-.nest { width: min(100%, 460px); height: auto; flex: none; }
+.nest-col { flex: none; width: min(100%, 460px); }
+.nest { width: 100%; height: auto; }
 .nest-side { flex: 1 1 260px; min-width: 240px; }
 .nest-info { margin: 0 0 14px; color: var(--ink-2); min-height: 7.5em; text-wrap: pretty; }
 .nest-info strong { color: var(--ink); }

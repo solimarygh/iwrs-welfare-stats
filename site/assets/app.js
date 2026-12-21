@@ -646,19 +646,24 @@ async function saveChartImage(chartEl) {
   const root = getComputedStyle(document.documentElement), family = getComputedStyle(document.body).fontFamily;
   const col = n => root.getPropertyValue(n).trim();
   const pad = 24, W = Math.max(cw, 520) + 2 * pad, tw = W - 2 * pad;
-  const title = (sec.querySelector('h2') || {}).textContent || '', sub = (sec.querySelector('.sub') || {}).textContent || '';
+  // a chart inside a panel (events, awards) is saved with its own title, subtitle and legend; the sections that do not follow the filters say no filters
+  const panel = chartEl.closest('.panel'), fixed = ['events', 'awards', 'check'].includes(sec.id);
+  const title = ((panel && panel.querySelector('h3')) || sec.querySelector('h2') || {}).textContent || '', sub = ((panel && panel.querySelector('.sub')) || sec.querySelector('.sub') || {}).textContent || '';
   const noteEl = [...sec.querySelectorAll('.note')].find(n => n.textContent.trim() && !n.closest('[hidden]'));
-  const legend = [...sec.querySelectorAll('.legend li')].map(li => {
+  const legend = [...(panel || sec).querySelectorAll('.legend li')].map(li => {
     const btn = li.querySelector('button');
     if (btn && btn.getAttribute('aria-pressed') === 'false') return null;
-    const sw = li.querySelector('.sw');
-    return { text: li.textContent.trim(), color: sw ? sw.style.getPropertyValue('--c') ? getComputedStyle(sw).getPropertyValue('--c').trim() : null : null };
+    const sw = li.querySelector('.sw'), dot = li.querySelector('.swatch');
+    const color = sw ? (sw.style.getPropertyValue('--c') ? getComputedStyle(sw).getPropertyValue('--c').trim() : null) : dot ? getComputedStyle(dot).backgroundColor : null;
+    return { text: li.textContent.trim(), color };
   }).filter(Boolean);
   // what the reader had selected when saving, so that a saved chart says what it shows
   const clean = x => (x || '').replace(/\s+/g, ' ').trim();
   const selText = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? clean(e.selectedOptions[0].textContent).replace(/\s*\(\d[\d,]*\)$/, '') : ''; };
   let filterLines = [];
-  if (sec.id === 'members') {
+  if (fixed) {
+    // these sections do not change with the filters of the page
+  } else if (sec.id === 'members') {
     const termShown = $('m-term-field') && !$('m-term-field').hidden;
     filterLines.push(`Filter: ${selText('m-facet')}${termShown ? ` = ${selText('m-term')}` : ''}.`);
     const ms = clean(($('member-stats') || {}).textContent); if (ms) filterLines.push(ms + '.');
@@ -667,11 +672,15 @@ async function saveChartImage(chartEl) {
     filterLines.push(`Filters: animal group = ${taxon(st.taxon).label}; years = ${rg ? rg.label : ''}.`);
   }
   const memAsOf = (window.IWRS_MEMBERS || {}).as_of ? new Date(window.IWRS_MEMBERS.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const dfmt = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const foot = sec.id === 'members'
     ? `Source: IWRS membership applications, as of ${memAsOf}. Only counts are shown; a country with fewer than 5 members in a view has no number.`
+    : sec.id === 'awards' ? `Source: awards tracking sheet of IWRS, as of ${dfmt(window.IWRS_AWARDS.as_of)}. Counts only: no names or amounts.`
+    : sec.id === 'events' ? (window.IWRS_EVENTS && window.IWRS_EVENTS.years ? `Source: entries compiled by IWRS, as of ${dfmt(window.IWRS_EVENTS.as_of)}.` : 'Example data, invented, not real.')
+    : sec.id === 'check' ? `Source: OpenAlex records read by Claude and by two IWRS reviewers, queried on ${runDate}.`
     : `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary figures.' : '');
 
-  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), K = 2;
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), K = 3;
   const font = (w, px) => `${w} ${px}px ${family}`;
   ctx.font = font(400, 14);
   const subL = wrapLines(ctx, sub, tw);
@@ -709,7 +718,8 @@ async function saveChartImage(chartEl) {
   noteL.forEach(l => { y += 19; ctx.fillText(l, pad, y); }); if (noteL.length) y += 8;
   ctx.font = font(400, 12);
   footL.forEach(l => { y += 17; ctx.fillText(l, pad, y); });
-  const name = `iwrs_${(sec.id || 'chart').replace(/^sec-/, '')}_${st.taxon}.png`.toLowerCase();
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const name = fixed ? `iwrs_${slug(title)}.png` : `iwrs_${(sec.id || 'chart').replace(/^sec-/, '')}_${st.taxon}.png`.toLowerCase();
   cv.toBlob(blob => {
     const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -748,15 +758,15 @@ function drawCheck() {
   const total = cnt.out.all + cnt.aside.all + cnt.cnt.all;
   const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '';
   const aside = C.core - C.counted;
-  $('check-sub').textContent = `${fmt(total)} papers drawn at random within groups from the search, read by two IWRS reviewers. Each dot is one of them; hover over a square to read what it holds.`;
+  $('check-sub').textContent = `${fmt(total)} papers drawn at random within groups from the search, read by two IWRS reviewers. Each dot is one of them.`;
 
   // geometry: three squares nested in the lower left corner (not to scale)
   const out = { x: 0, y: 0, w: 460 }, core = { x: 0, y: 160, w: 300 }, cn = { x: 0, y: 300, w: 160 };
   const regionAt = (x, y) => (x < cn.w && y > cn.y) ? 'cnt' : (x < core.w && y > core.y) ? 'aside' : 'out';
-  const labelBox = { out: [0, 0, 460, 34], aside: [0, 160, 300, 194], cnt: [0, 300, 160, 336] };
+  const labelBox = { out: [0, 0, 460, 46], aside: [0, 160, 300, 206], cnt: [0, 300, 160, 346] };
   const spots = r => {
     const pts = [];
-    for (let y = 12; y < 460; y += 17) for (let x = 12; x < 460; x += 17) {
+    for (let y = 12; y < 460; y += 17) for (let x = 12; x < 448; x += 17) {
       if (regionAt(x, y) !== r) continue;
       const lb = labelBox[r];
       if (x > lb[0] - 8 && x < lb[2] && y > lb[1] - 8 && y < lb[3]) continue;
@@ -788,10 +798,12 @@ function drawCheck() {
   rect(core, 'r-core', 'aside', `Core papers set aside: sample of ${cnt.aside.all}, ${cnt.aside.yes} on topic`);
   rect(cn, 'r-cnt', 'cnt', `Papers counted: sample of ${cnt.cnt.all}, ${cnt.cnt.yes} on topic`);
 
-  const lab = (x, y, a, b) => { const t = s('text', { x, y }, svg); t.textContent = a; const u = s('tspan', { class: 'sm', dx: 6 }, t); u.textContent = b; };
-  lab(14, 22, 'Retrieved, not in the core', fmt(C.retrieved - C.core));
-  lab(14, 182, 'Core, set aside', fmt(aside));
-  lab(14, 322, 'Counted', fmt(C.counted));
+  const lab = (x, y, a, b, c) => { const t = s('text', { x, y }, svg); t.textContent = a; const u = s('tspan', { class: 'sm', dx: 6 }, t); u.textContent = b;
+    const v = s('text', { x, y: y + 15, class: 'sm' }, svg); v.textContent = c; };
+  const smp = k => `Sample: ${fmt(cnt[k].all)}, ${fmt(cnt[k].yes)} on topic`;
+  lab(14, 22, 'Retrieved, not in the core', fmt(C.retrieved - C.core), smp('out'));
+  lab(14, 182, 'Core, set aside', fmt(aside), smp('aside'));
+  lab(14, 322, 'Counted', fmt(C.counted), smp('cnt'));
 
   for (const k in R) {
     const sp = spots(k), c = cnt[k];
@@ -800,9 +812,11 @@ function drawCheck() {
       s('title', {}, d).textContent = i < c.yes ? 'On topic for the reviewers' : 'Not on topic for the reviewers';
     }
   }
-  $('nest-legend').replaceChildren(
-    h('li', {}, h('span', {}, (() => { const v = s('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true' }); s('circle', { cx: 7, cy: 7, r: 5.6, class: 'dot yes', fill: 'var(--accent)' }, v); return v; })(), 'On topic for the reviewers')),
-    h('li', {}, h('span', {}, (() => { const v = s('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true' }); s('circle', { cx: 7, cy: 7, r: 5.6, fill: 'var(--surface)', stroke: 'var(--ink-2)', 'stroke-width': 1.4 }, v); return v; })(), 'Not on topic for the reviewers')));
+  // legend inside the drawing, so that a saved image carries it
+  [[0, 'dot yes', 'On topic for the reviewers'], [190, 'dot no', 'Not on topic for the reviewers']].forEach(([dx, cls, text]) => {
+    s('circle', { cx: 8 + dx, cy: 477, r: 5.6, class: cls }, svg);
+    const t = s('text', { x: 20 + dx, y: 481, class: 'sm' }, svg); t.textContent = text;
+  });
   $('note-check').textContent = `Not to scale: the strict core is ${(100 * C.core / C.retrieved).toFixed(1)}% of the retrieved papers. The sample is random within groups (theme and animal group), so the shares above describe the sample and are not the share of the whole group. The ${fmt(L.adjusted_n || 0)} answers that were unclear or blank were settled by the author of the project.`;
 }
 
@@ -902,6 +916,7 @@ function renderPapers() {
   renderAwards();
   drawCheck();
   drawMembers();
+  addImageButtons();
   let w = document.body.clientWidth, raf = 0;
   new ResizeObserver(() => { const nw = document.body.clientWidth; if (Math.abs(nw - w) < 2) return; w = nw;
     cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { render(); if (renderAwards.redraw) renderAwards.redraw(); }); }).observe(document.body);
