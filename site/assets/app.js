@@ -43,12 +43,19 @@ RANGES.push({ id: 'recent', label: 'Last 5 complete years', from: lastComplete -
 const runDate = new Date(D.meta.run_date + 'T00:00:00Z')
   .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-const st = { taxon: 'ALL_INVERTEBRATES', range: partial ? 'partial' : 'complete', hidden: new Set(), animate: true, query: '', shown: 25, confirmedOnly: true };
+const TABS = ['papers', 'events', 'map', 'method'];
+const st = { tab: 'papers', taxon: 'ALL_INVERTEBRATES', range: partial ? 'partial' : 'complete', hidden: new Set(), animate: true, query: '', shown: 25, confirmedOnly: true };
 (function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (taxon(p.get('taxon') || '')) st.taxon = p.get('taxon');
   if (RANGES.some(r => r.id === p.get('range'))) st.range = p.get('range');
+  if (TABS.includes(p.get('tab'))) st.tab = p.get('tab');
 })();
+
+function writeHash() {
+  const p = new URLSearchParams({ tab: st.tab, taxon: st.taxon, range: st.range });
+  try { history.replaceState(null, '', '#' + p.toString()); } catch (e) { /* file:// in some browsers */ }
+}
 
 function selection() {
   const r = RANGES.find(x => x.id === st.range);
@@ -322,8 +329,7 @@ function render() {
   // controls state
   [...$('range').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === st.range)));
   $('taxon').value = st.taxon;
-  const p = new URLSearchParams({ taxon: st.taxon, range: st.range });
-  try { history.replaceState(null, '', '#' + p.toString()); } catch (e) { /* file:// in some browsers */ }
+  writeHash();
   st.animate = false;
 }
 
@@ -908,6 +914,8 @@ function renderPapers() {
   $('theme').addEventListener('click', () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; try { localStorage.setItem('iwrs-theme', mode); } catch (e) {} apply(); });
   apply();
 
+  // Every tab is drawn while it is visible, so that the charts measure their real width; then the tabs that are not open are hidden.
+  const panels = TABS.map(t => $('tab-' + t)); panels.forEach(x => { x.hidden = false; });
   render();
   renderEvents();
   renderDrosophila();
@@ -915,8 +923,27 @@ function renderPapers() {
   drawCheck();
   drawMembers();
   addImageButtons();
+  const stale = new Set();      // tabs whose charts were drawn at another width than the one now
+  const redrawEvents = () => { renderEvents(); renderDrosophila(); if (renderAwards.redraw) renderAwards.redraw(); addImageButtons(); };
+  const showTab = (t, focus) => {
+    if (!TABS.includes(t)) t = 'papers';
+    st.tab = t;
+    TABS.forEach(x => { $('tab-' + x).hidden = x !== t; const b = $('tabbtn-' + x); b.setAttribute('aria-selected', String(x === t)); b.tabIndex = x === t ? 0 : -1; });
+    if (stale.has(t)) { stale.delete(t); if (t === 'papers') render(); else if (t === 'events') redrawEvents(); }
+    if (focus) $('tabbtn-' + t).focus();
+    writeHash();
+  };
+  const bar = document.querySelector('.tabs-inner');
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { showTab(b.dataset.tab); const top = document.querySelector('.tabs').getBoundingClientRect().top + scrollY; if (scrollY > top) scrollTo(0, top); } });
+  bar.addEventListener('keydown', e => {
+    const i = TABS.indexOf(st.tab), map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 };
+    if (e.key in map) { e.preventDefault(); showTab(TABS[(map[e.key] + TABS.length) % TABS.length], true); }
+  });
+  showTab(st.tab);
   let w = document.body.clientWidth, raf = 0;
   new ResizeObserver(() => { const nw = document.body.clientWidth; if (Math.abs(nw - w) < 2) return; w = nw;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { render(); if (renderAwards.redraw) renderAwards.redraw(); }); }).observe(document.body);
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      TABS.forEach(t => stale.add(t)); stale.delete(st.tab);       // the open tab is redrawn now, the others when they are opened
+      if (st.tab === 'papers') render(); else if (st.tab === 'events') redrawEvents(); }); }).observe(document.body);
 })();
 })();

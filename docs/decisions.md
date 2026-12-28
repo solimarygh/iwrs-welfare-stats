@@ -193,6 +193,10 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 ## 28 December 2026: the nested-squares figure is removed
 - The author asked to drop the figure of squares within squares and to explain the check more simply. The section "How the numbers were checked" is now three short paragraphs, with every number taken from `site/data.js` (`meta.check`): papers retrieved, kept by the strict rule and counted; the 140 read by the reviewers, how many they judged on topic among the counted and among the not counted; and the answers settled by the author. `sample_check_cells.csv` and `meta.check` stay, because the text uses them.
 
+## 28 December 2026: the page has four tabs
+- Requested by the author: (1) Papers and journals, with the filters, the headline figures, the list of papers and the downloads; (2) Awards, events and theses, with the Drosophila list; (3) Members map; (4) How the numbers were made, with the check of the reading. The filter bar belongs to the first tab only, so it cannot cover other sections.
+- The address keeps the tab with the filters (`#tab=events&taxon=...&range=...`). Every tab is drawn once while visible, then hidden; after a change of window width, a tab is redrawn when it is opened. The page still opens from the disk, so the zipped `site/` folder works.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.

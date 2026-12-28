@@ -38,6 +38,17 @@
 </section>
 </div>
 
+<nav class="tabs" aria-label="Sections of the report">
+  <div class="wrap tabs-inner" role="tablist">
+    <button type="button" role="tab" id="tabbtn-papers" data-tab="papers" aria-controls="tab-papers" aria-selected="true">Papers and journals</button>
+    <button type="button" role="tab" id="tabbtn-events" data-tab="events" aria-controls="tab-events" aria-selected="false" tabindex="-1">Awards, events and theses</button>
+    <button type="button" role="tab" id="tabbtn-map" data-tab="map" aria-controls="tab-map" aria-selected="false" tabindex="-1">Members map</button>
+    <button type="button" role="tab" id="tabbtn-method" data-tab="method" aria-controls="tab-method" aria-selected="false" tabindex="-1">How the numbers were made</button>
+  </div>
+</nav>
+
+<main id="main">
+<div class="tabpanel" id="tab-papers" role="tabpanel" aria-labelledby="tabbtn-papers">
 <div class="filtered">
 <div class="filters" role="region" aria-label="Filters">
   <div class="wrap filters-inner">
@@ -53,7 +64,7 @@
   </div>
 </div>
 
-  <main id="main" class="wrap">
+  <div class="wrap grid">
 
   <section class="hero-row" aria-label="Headline figures">
     <div class="card hero">
@@ -115,7 +126,7 @@
     <details class="table-view"><summary>View group counts as a table</summary><div id="table-journals"></div></details>
   </section>
 
-  </main>
+  </div>
 </div>
 
 <div class="wrap rest">
@@ -135,6 +146,37 @@
     <div id="table-papers"></div>
     <button type="button" class="more" id="p-more" hidden>Show more</button>
     <p class="note" id="note-papers">The list follows the animal group chosen at the top of the page, and shows only the papers of this year, whatever years are chosen there. Each title links to the paper through its DOI. Abstracts are not reproduced here: they belong to the publishers.</p>
+  </section>
+
+  <section class="card" id="downloads" aria-labelledby="t-downloads">
+    <h2 id="t-downloads">Download the data</h2>
+    <p class="sub">Aggregated counts and the list of papers, as CSV files. Abstracts are not included: they belong to the publishers. Each table on this page also has its own download button.</p>
+    <ul class="downloads">
+      <li id="dl-counts"><a href="downloads/core_counts_by_year.csv" download>core_counts_by_year.csv</a> Papers per year by animal group and theme.</li>
+      <li><a href="downloads/journals_by_year.csv" download>journals_by_year.csv</a> Papers per year by animal group and group of journal.</li>
+      <li><a href="downloads/journals_top.csv" download>journals_top.csv</a> The most frequent journals, with their group of journal.</li>
+      <li id="dl-papers" hidden><a href="downloads/core_papers.csv" download>core_papers.csv</a> Every paper that meets the definition, with title, authors, journal, DOI, animal groups and themes.</li>
+      <li id="dl-labelled" hidden><a href="downloads/core_papers_all_with_labels.csv" download>core_papers_all_with_labels.csv</a> The same list before the reading, with the label of each paper (2 core, 1 indirect, 0 not on topic), the confidence and the reason.</li>
+    </ul>
+  </section>
+
+</div>
+</div>
+
+<div class="tabpanel" id="tab-events" role="tabpanel" aria-labelledby="tabbtn-events" hidden>
+<div class="wrap rest">
+
+  <section class="card chart-card" id="awards" aria-labelledby="t-awards" hidden>
+    <header class="card-head">
+      <div>
+        <h2 id="t-awards">IWRS awards</h2>
+        <p class="sub" id="s-awards"></p>
+      </div>
+    </header>
+    <div class="panels" id="awards-grid"></div>
+    <div class="panels" id="awards-grid2"></div>
+    <p class="note" id="note-awards"></p>
+    <details class="table-view"><summary>View as table</summary><div id="table-awards"></div></details>
   </section>
 
   <section class="card chart-card" id="events" aria-labelledby="t-events" hidden>
@@ -162,18 +204,11 @@
     <details class="table-view"><summary>View the list of entries</summary><div id="table-drosophila"></div></details>
   </section>
 
-  <section class="card chart-card" id="awards" aria-labelledby="t-awards" hidden>
-    <header class="card-head">
-      <div>
-        <h2 id="t-awards">IWRS awards</h2>
-        <p class="sub" id="s-awards"></p>
-      </div>
-    </header>
-    <div class="panels" id="awards-grid"></div>
-    <div class="panels" id="awards-grid2"></div>
-    <p class="note" id="note-awards"></p>
-    <details class="table-view"><summary>View as table</summary><div id="table-awards"></div></details>
-  </section>
+</div>
+</div>
+
+<div class="tabpanel" id="tab-map" role="tabpanel" aria-labelledby="tabbtn-map" hidden>
+<div class="wrap rest">
 
   <section class="card chart-card" id="members" aria-labelledby="t-members" hidden>
     <header class="card-head">
@@ -193,25 +228,11 @@
     <details class="table-view"><summary>View as table</summary><div id="table-members"></div></details>
   </section>
 
-  <section class="card" id="downloads" aria-labelledby="t-downloads">
-    <h2 id="t-downloads">Download the data</h2>
-    <p class="sub">Aggregated counts and the list of papers, as CSV files. Abstracts are not included: they belong to the publishers. Each table on this page also has its own download button.</p>
-    <ul class="downloads">
-      <li id="dl-counts"><a href="downloads/core_counts_by_year.csv" download>core_counts_by_year.csv</a> Papers per year by animal group and theme.</li>
-      <li><a href="downloads/journals_by_year.csv" download>journals_by_year.csv</a> Papers per year by animal group and group of journal.</li>
-      <li><a href="downloads/journals_top.csv" download>journals_top.csv</a> The most frequent journals, with their group of journal.</li>
-      <li id="dl-papers" hidden><a href="downloads/core_papers.csv" download>core_papers.csv</a> Every paper that meets the definition, with title, authors, journal, DOI, animal groups and themes.</li>
-      <li id="dl-labelled" hidden><a href="downloads/core_papers_all_with_labels.csv" download>core_papers_all_with_labels.csv</a> The same list before the reading, with the label of each paper (2 core, 1 indirect, 0 not on topic), the confidence and the reason.</li>
-    </ul>
-  </section>
+</div>
+</div>
 
-  <section class="card chart-card" id="check" aria-labelledby="t-check" hidden>
-    <div class="chart-head"><div>
-      <h2 id="t-check">How the numbers were checked</h2>
-      <p class="sub" id="check-sub"></p>
-    </div></div>
-    <div class="check-text" id="check-text"></div>
-  </section>
+<div class="tabpanel" id="tab-method" role="tabpanel" aria-labelledby="tabbtn-method" hidden>
+<div class="wrap rest">
 
   <section class="card method" aria-labelledby="t-method">
     <h2 id="t-method">How the numbers are made</h2>
@@ -225,7 +246,17 @@
     </ul>
   </section>
 
+  <section class="card chart-card" id="check" aria-labelledby="t-check" hidden>
+    <div class="chart-head"><div>
+      <h2 id="t-check">How the numbers were checked</h2>
+      <p class="sub" id="check-sub"></p>
+    </div></div>
+    <div class="check-text" id="check-text"></div>
+  </section>
+
 </div>
+</div>
+</main>
 
 <footer class="foot wrap">
   <p>Data: OpenAlex. Code and search terms: <a href="https://github.com/solimarygh/iwrs-welfare-stats">github.com/solimarygh/iwrs-welfare-stats</a>. Rebuild the data with <code>scripts/05_build_site_data.R</code>.</p>
