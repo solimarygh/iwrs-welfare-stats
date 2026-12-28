@@ -201,9 +201,9 @@ function drawBars(host, o) {
       tip.show([h('p', { class: 'tip-head', text: r.label }),
         h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.valueLabel || 'Papers' }), h('span', { class: 'tip-val', text: fmt(r.value) })),
         h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: o.shareLabel || 'Share of its literature' }), h('span', { class: 'tip-val', text: r.share.toFixed(1) + '%' })),
-        ...(r.items && r.items.length ? [h('p', { class: 'tip-sub', text: 'Main journals' }),
+        ...(r.items && r.items.length ? [h('p', { class: 'tip-sub', text: o.itemsLabel || 'Main journals' }),
           ...r.items.map(it => h('div', { class: 'tip-row' }, h('span', { class: 'tip-name', text: it[0] }), h('span', { class: 'tip-val', text: it[1] }))),
-          ...(r.more ? [h('p', { class: 'tip-more', text: `and ${fmt(r.more)} more journal${r.more === 1 ? '' : 's'}` })] : [])] : [])],
+          ...(r.more ? [h('p', { class: 'tip-more', text: `and ${fmt(r.more)} more ${o.moreLabel || 'journal'}${r.more === 1 ? '' : 's'}` })] : [])] : [])],
         m.l + len, y0, svg.getBoundingClientRect().width / W || 1); };
     const off = () => { if (bar) bar.classList.remove('hot'); tip.hide(); };
     hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off);
@@ -449,10 +449,21 @@ function renderEvents() {
   const y0 = Math.min(...E.years), y1 = Math.max(...E.years), whole = y0 === y1 ? String(y0) : `${y0}–${y1}`;
   $('t-events').textContent = 'Talks, symposia, events and theses';
   const panels = [
-    { title: 'Talks at major conferences', data: E.talks, keys: ['ESA annual meeting', 'International Congress of Entomology', 'Insects as Food and Feed (IAFF)', 'Other major conference', 'Not applicable'], rename: { 'Not applicable': 'Series not stated' } },
-    { title: 'Symposia, workshops and panels at major conferences', data: E.sessions, keys: ['Symposium', 'Workshop', 'Panel'] },
-    { title: 'Academic events of any kind', data: E.events, keys: ['Symposium', 'Workshop', 'Panel', 'Other event'] },
-    { title: 'Theses', data: E.theses, keys: ['PhD', "Master's"] }];
+    { title: 'Talks at major conferences', data: E.talks, keys: ['ESA annual meeting', 'International Congress of Entomology', 'Insects as Food and Feed (IAFF)', 'Other major conference', 'Not applicable'], rename: { 'Not applicable': 'Series not stated' },
+      pick: (it, key) => it.kind === 'event' && it.type === 'Talk' && it.venue === 'Major conference' && it.series === key },
+    { title: 'Symposia, workshops and panels at major conferences', data: E.sessions, keys: ['Symposium', 'Workshop', 'Panel'],
+      pick: (it, key) => it.kind === 'event' && it.type === key && it.venue === 'Major conference' },
+    { title: 'Academic events of any kind', data: E.events, keys: ['Symposium', 'Workshop', 'Panel', 'Other event'],
+      pick: (it, key) => it.kind === 'event' && it.type === key },
+    { title: 'Theses', data: E.theses, keys: ['PhD', "Master's"], names: 'Institutions',
+      pick: (it, key) => it.kind === 'thesis' && it.type === key }];
+  const ON_TOPIC = ['Welfare', 'Sentience', 'Welfare and sentience'];
+  // the events or institutions behind a bar, for its tooltip: the entries on topic of that bar and period, by name
+  const behind = (p, key, per) => {
+    const n = {}; (E.items || []).filter(it => ON_TOPIC.includes(it.topic) && per.test(it) && p.pick(it, key)).forEach(it => { n[it.name] = (n[it.name] || 0) + 1; });
+    const all = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return { items: all.slice(0, 6), more: Math.max(all.length - 6, 0) };
+  };
   // first row: the whole period; second row: the last year
   const periods = [{ grid: $('events-grid'), label: whole, test: () => true, sub: n => `${fmt(n)} in total` },
                    { grid: $('events-grid2'), label: String(year), test: r => r.year === year, sub: n => `${fmt(n)} in ${year}` }];
@@ -460,7 +471,7 @@ function renderEvents() {
   periods.forEach(per => {
     per.grid.replaceChildren();
     panels.forEach(p => {
-      const cats = p.keys.map((key, i) => ({ label: (p.rename || {})[key] || key, slot: i + 1,
+      const cats = p.keys.map((key, i) => ({ key, label: (p.rename || {})[key] || key, slot: i + 1,
         value: p.data.filter(r => r.key === key && per.test(r)).reduce((a, r) => a + r.n, 0) })).filter(c => c.value > 0);
       const total = cats.reduce((a, c) => a + c.value, 0), title = `${p.title}, ${per.label}`;
       const host = h('div', { class: 'chart' });
@@ -468,8 +479,8 @@ function renderEvents() {
         h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${per.sub(total)}` }),
         total ? host : h('p', { class: 'empty', text: 'No entries yet.' })));
       if (total) jobs.push(() => drawBars(host, { rows: cats.sort((a, b) => b.value - a.value).map(c => ({ key: c.label, label: c.label, short: c.label, value: c.value,
-          share: 100 * c.value / total, color: `var(--s${c.slot})`, dim: false })),
-        valueLabel: 'Entries', shareLabel: 'Share of this list',
+          share: 100 * c.value / total, color: `var(--s${c.slot})`, dim: false, ...behind(p, c.key, per) })),
+        valueLabel: 'Entries', shareLabel: 'Share of this list', itemsLabel: p.names || 'Events', moreLabel: p.names ? 'institution' : 'event',
         aria: `${title}: ${fmt(total)} in total.${mode === 'example' ? ' Example data, invented, not real.' : ''}` }));
     });
   });

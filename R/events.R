@@ -119,11 +119,11 @@ write_events_data <- function(chk, counts, years, path = "site/events.js", as_of
     if (grepl("^https?://", u)) u else NULL
   }
   items <- c(lapply(seq_len(nrow(chk$events)), function(i) { r <- chk$events[i, ]
-      list(kind = "event", year = r$year, type = r$item_type, name = r$event_name, title = r$title, topic = r$topic, url = keep_url(r$source_url)) }),
+      list(kind = "event", year = r$year, type = r$item_type, name = r$event_name, title = r$title, topic = r$topic, venue = r$venue_type, series = r$event_series, url = keep_url(r$source_url)) }),
     lapply(seq_len(nrow(chk$theses)), function(i) { r <- chk$theses[i, ]
       list(kind = "thesis", year = r$year, type = r$degree, name = r$institution, title = r$title, topic = r$topic, url = keep_url(r$repository_url)) }))
   mk_items <- function(chk) c(lapply(seq_len(nrow(chk$events)), function(i) { r <- chk$events[i, ]
-      list(kind = "event", year = r$year, type = r$item_type, name = r$event_name, title = r$title, topic = r$topic, url = keep_url(r$source_url)) }),
+      list(kind = "event", year = r$year, type = r$item_type, name = r$event_name, title = r$title, topic = r$topic, venue = r$venue_type, series = r$event_series, url = keep_url(r$source_url)) }),
     lapply(seq_len(nrow(chk$theses)), function(i) { r <- chk$theses[i, ]
       list(kind = "thesis", year = r$year, type = r$degree, name = r$institution, title = r$title, topic = r$topic, url = keep_url(r$repository_url)) }))
   out <- list(as_of = as_of, years = years, talks = pub(counts$talks), sessions = pub(counts$sessions), events = pub(counts$events),
