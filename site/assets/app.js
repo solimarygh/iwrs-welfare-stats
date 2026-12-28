@@ -59,7 +59,7 @@ function selection() {
 /* ---------- scales ---------- */
 function niceScale(max) {
   const raw = Math.max(max, 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw / mag;
-  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  const step = Math.max(1, (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag);   // counts: no fractional ticks
   const top = Math.ceil(max / step - 1e-9) * step || step;
   const ticks = []; for (let v = 0; v <= top + step * 1e-6; v += step) ticks.push(v);
   return { top, ticks };
@@ -115,14 +115,17 @@ function drawLines(host, o) {
   const paths = [];
   // The partial year is drawn as a lone hollow marker: joining it to the line would read as a drop.
   const nc = (pi >= 0 && pi === n - 1) ? n - 1 : n;
-  o.series.forEach(se => {
+  o.series.forEach((se, si) => {
     const color = `var(--s${se.slot})`, vals = se.values.slice(0, nc);
-    const d = vals.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+    // with o.dodge (small counts that often coincide) each line is shifted a few pixels sideways, so that lines with the same values stay visible
+    const dx = o.dodge ? (si - (o.series.length - 1) / 2) * 3.5 : 0;
+    const d = vals.map((v, i) => `${i ? 'L' : 'M'}${(X(i) + dx).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+    if (o.dodge) se.values.forEach((v, i) => { if (v > 0) s('circle', { cx: X(i) + dx, cy: Y(v), r: 3.2, style: `fill:${color};stroke:var(--surface);stroke-width:1` }, svg); });
     if (o.series.length === 1 && nc > 0)
       s('path', { d: `${d}L${X(nc - 1).toFixed(1)},${Y(0)}L${X(0).toFixed(1)},${Y(0)}Z`, style: `fill:${color};opacity:.10` }, svg);
     paths.push(s('path', { d, class: se.dashed ? 'line total' : 'line', style: `stroke:${color}` }, svg));
-    if (nc > 0) s('circle', { cx: X(nc - 1), cy: Y(vals[nc - 1]), r: 4, style: `fill:${color};stroke:var(--surface);stroke-width:2` }, svg);
-    if (nc < n) s('circle', { cx: X(n - 1), cy: Y(se.values[n - 1]), r: 4, style: `fill:var(--surface);stroke:${color};stroke-width:2` }, svg);
+    if (nc > 0) s('circle', { cx: X(nc - 1) + dx, cy: Y(vals[nc - 1]), r: 4, style: `fill:${color};stroke:var(--surface);stroke-width:2` }, svg);
+    if (nc < n) s('circle', { cx: X(n - 1) + dx, cy: Y(se.values[n - 1]), r: 4, style: `fill:var(--surface);stroke:${color};stroke-width:2` }, svg);
   });
   if (o.series.length === 1 && nc > 0) {   // selective direct labels: first and last complete value
     const se = o.series[0];
@@ -465,7 +468,7 @@ function renderEvents() {
     return { items: all.slice(0, 6), more: Math.max(all.length - 6, 0) };
   };
   // first row: the whole period; second row: the last year
-  const periods = [{ grid: $('events-grid'), label: whole, test: () => true, sub: n => `${fmt(n)} in total` },
+  const periods = [{ grid: $('events-grid'), label: whole, test: () => true, sub: n => `${fmt(n)} in total`, lines: true },
                    { grid: $('events-grid2'), label: String(year), test: r => r.year === year, sub: n => `${fmt(n)} in ${year}` }];
   const jobs = [];
   periods.forEach(per => {
@@ -475,6 +478,17 @@ function renderEvents() {
         value: p.data.filter(r => r.key === key && per.test(r)).reduce((a, r) => a + r.n, 0) })).filter(c => c.value > 0);
       const total = cats.reduce((a, c) => a + c.value, 0), title = `${p.title}, ${per.label}`;
       const host = h('div', { class: 'chart' });
+      if (per.lines) {       // the whole period: one line per type, years on the x axis, the total of each type in the legend
+        const series = cats.map(c => ({ label: c.label, slot: c.slot, total: c.value,
+          values: E.years.map(y => p.data.filter(r => r.key === c.key && r.year === y).reduce((a, r) => a + r.n, 0)) }));
+        per.grid.append(h('div', { class: 'panel' }, h('h3', { text: title }),
+          h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${per.sub(total)}` }),
+          total ? h('ul', { class: 'legend' }, series.map(se => h('li', {}, h('span', {}, h('i', { class: 'swatch', style: `background:var(--s${se.slot})` }), `${se.label}: ${fmt(se.total)}`)))) : '',
+          total ? host : h('p', { class: 'empty', text: 'No entries yet.' })));
+        if (total) jobs.push(() => drawLines(host, { years: E.years, series, fmtVal: v => fmt(v), animate: false, dodge: true,
+          aria: `${title}: ${fmt(total)} in total, per year.${mode === 'example' ? ' Example data, invented, not real.' : ''}` }));
+        return;
+      }
       per.grid.append(h('div', { class: 'panel' }, h('h3', { text: title }),
         h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${per.sub(total)}` }),
         total ? host : h('p', { class: 'empty', text: 'No entries yet.' })));
