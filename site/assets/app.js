@@ -688,7 +688,7 @@ async function saveChartImage(chartEl) {
   const col = n => root.getPropertyValue(n).trim();
   const pad = 24, W = Math.max(cw, 520) + 2 * pad, tw = W - 2 * pad;
   // a chart inside a panel (events, awards) is saved with its own title, subtitle and legend; the sections that do not follow the filters say no filters
-  const panel = chartEl.closest('.panel'), fixed = ['events', 'drosophila', 'awards', 'check'].includes(sec.id);
+  const panel = chartEl.closest('.panel'), fixed = ['events', 'drosophila', 'awards'].includes(sec.id);
   const title = ((panel && panel.querySelector('h3')) || sec.querySelector('h2') || {}).textContent || '', sub = ((panel && panel.querySelector('.sub')) || sec.querySelector('.sub') || {}).textContent || '';
   const noteEl = [...sec.querySelectorAll('.note')].find(n => n.textContent.trim() && !n.closest('[hidden]'));
   const legend = [...(panel || sec).querySelectorAll('.legend li')].map(li => {
@@ -719,7 +719,6 @@ async function saveChartImage(chartEl) {
     : sec.id === 'awards' ? `Source: awards tracking sheet of IWRS, as of ${dfmt(window.IWRS_AWARDS.as_of)}. Counts only: no names or amounts.`
     : sec.id === 'drosophila' ? `Source: entries compiled by IWRS, as of ${dfmt(window.IWRS_EVENTS.as_of)}. Kept apart from the counts of the events section.`
     : sec.id === 'events' ? (window.IWRS_EVENTS && window.IWRS_EVENTS.years ? `Source: entries compiled by IWRS, as of ${dfmt(window.IWRS_EVENTS.as_of)}.` : 'Example data, invented, not real.')
-    : sec.id === 'check' ? `Source: OpenAlex records read by Claude and by two IWRS reviewers, queried on ${runDate}.`
     : `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary figures.' : '');
 
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), K = 3;
@@ -788,78 +787,20 @@ function paperRows() {
     && (!(P.reviewed && st.confirmedOnly) || it.review === '1' || it.review === '2')
     && (!q || `${it.title} ${it.authors} ${it.journal}`.toLowerCase().includes(q)));
 }
-/* ---------- how the numbers were checked: squares within squares ---------- */
+/* ---------- how the numbers were checked: a short text ---------- */
 function drawCheck() {
   const C = D.meta.check, L = D.meta.labels, sec = $('check');
   if (!C || !L || !L.agreement_measured || !C.cells) return;
   sec.hidden = false;
   const cell = (r, on) => { const c = C.cells.find(x => x.region === r && !!x.reviewers_on === on); return c ? c.n : 0; };
-  const R = { out: 'outside', aside: 'set_aside', cnt: 'counted' };
-  const cnt = {};
-  for (const k in R) { const y = cell(R[k], true), n = cell(R[k], false); cnt[k] = { yes: y, no: n, all: y + n }; }
-  const total = cnt.out.all + cnt.aside.all + cnt.cnt.all;
-  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '';
-  const aside = C.core - C.counted;
-  $('check-sub').textContent = `${fmt(total)} papers drawn at random within groups from the search, read by two IWRS reviewers. Each dot is one of them.`;
-
-  // geometry: three squares nested in the lower left corner (not to scale)
-  const out = { x: 0, y: 0, w: 460 }, core = { x: 0, y: 160, w: 300 }, cn = { x: 0, y: 300, w: 160 };
-  const regionAt = (x, y) => (x < cn.w && y > cn.y) ? 'cnt' : (x < core.w && y > core.y) ? 'aside' : 'out';
-  const labelBox = { out: [0, 0, 460, 46], aside: [0, 160, 300, 206], cnt: [0, 300, 160, 346] };
-  const spots = r => {
-    const pts = [];
-    for (let y = 12; y < 460; y += 17) for (let x = 12; x < 448; x += 17) {
-      if (regionAt(x, y) !== r) continue;
-      const lb = labelBox[r];
-      if (x > lb[0] - 8 && x < lb[2] && y > lb[1] - 8 && y < lb[3]) continue;
-      if ([[-11, -11], [11, -11], [-11, 11], [11, 11]].some(([dx, dy]) => regionAt(x + dx, y + dy) !== r)) continue;
-      pts.push([x, y]);
-    }
-    return pts;
-  };
-
-  const svg = $('nest'); svg.replaceChildren();
-  const info = $('nest-info');
-  const text = {
-    out: () => `<strong>${fmt(C.retrieved - C.core)} papers retrieved by the broad search that the strict rule did not take.</strong> They are not counted on this page. The sample holds ${fmt(cnt.out.all)} of them, and the reviewers put ${fmt(cnt.out.yes)} on topic (${pct(cnt.out.yes, cnt.out.all)})${cnt.out.yes ? '; the strict rule leaves those out.' : '.'}`,
-    aside: () => `<strong>${fmt(aside)} core papers that Claude read and set aside.</strong> They are not counted on this page. The sample holds ${fmt(cnt.aside.all)} of them, and the reviewers put ${fmt(cnt.aside.yes)} on topic (${pct(cnt.aside.yes, cnt.aside.all)})${cnt.aside.yes ? '; the count misses those.' : '.'}`,
-    cnt: () => `<strong>${fmt(C.counted)} papers counted on this page.</strong> The sample holds ${fmt(cnt.cnt.all)} of them, and the reviewers put ${fmt(cnt.cnt.yes)} on topic (${pct(cnt.cnt.yes, cnt.cnt.all)})${cnt.cnt.no ? `; ${cnt.cnt.no === 1 ? 'one other was' : `the other ${fmt(cnt.cnt.no)} were`} counted by mistake.` : '.'}`
-  };
-  const defaultInfo = () => `<strong>${fmt(C.retrieved)} papers retrieved by the broad search.</strong> The strict rule took ${fmt(C.core)}; Claude's reading counted ${fmt(C.counted)} of those. Hover over a square to see how the reviewers' sample reads each part.`;
-  const show = k => { info.innerHTML = k ? text[k]() : defaultInfo(); svg.querySelectorAll('rect').forEach(r => r.classList.toggle('on', r.dataset.k === k)); };
-  show(null);
-
-  const rect = (b, cls, k, label) => {
-    const e = s('rect', { x: b.x + 1, y: b.y + 1, width: b.w - 2, height: b.w - 2, rx: 8, class: cls, tabindex: 0, role: 'img', 'aria-label': label }, svg);
-    e.dataset.k = k;
-    e.addEventListener('mouseenter', () => show(k)); e.addEventListener('focus', () => show(k));
-    e.addEventListener('mouseleave', () => show(null)); e.addEventListener('blur', () => show(null));
-    return e;
-  };
-  rect(out, 'r-out', 'out', `Papers the strict rule did not take: sample of ${cnt.out.all}, ${cnt.out.yes} on topic`);
-  rect(core, 'r-core', 'aside', `Core papers set aside: sample of ${cnt.aside.all}, ${cnt.aside.yes} on topic`);
-  rect(cn, 'r-cnt', 'cnt', `Papers counted: sample of ${cnt.cnt.all}, ${cnt.cnt.yes} on topic`);
-
-  const lab = (x, y, a, b, c) => { const t = s('text', { x, y }, svg); t.textContent = a; const u = s('tspan', { class: 'sm', dx: 6 }, t); u.textContent = b;
-    const v = s('text', { x, y: y + 15, class: 'sm' }, svg); v.textContent = c; };
-  const smp = k => `Sample: ${fmt(cnt[k].all)}, ${fmt(cnt[k].yes)} on topic`;
-  lab(14, 22, 'Retrieved, not in the core', fmt(C.retrieved - C.core), smp('out'));
-  lab(14, 182, 'Core, set aside', fmt(aside), smp('aside'));
-  lab(14, 322, 'Counted', fmt(C.counted), smp('cnt'));
-
-  for (const k in R) {
-    const sp = spots(k), c = cnt[k];
-    for (let i = 0; i < c.all && i < sp.length; i++) {
-      const d = s('circle', { cx: sp[i][0], cy: sp[i][1], r: 5.6, class: 'dot ' + (i < c.yes ? 'yes' : 'no') }, svg);
-      s('title', {}, d).textContent = i < c.yes ? 'On topic for the reviewers' : 'Not on topic for the reviewers';
-    }
-  }
-  // legend inside the drawing, so that a saved image carries it
-  [[0, 'dot yes', 'On topic for the reviewers'], [190, 'dot no', 'Not on topic for the reviewers']].forEach(([dx, cls, text]) => {
-    s('circle', { cx: 8 + dx, cy: 477, r: 5.6, class: cls }, svg);
-    const t = s('text', { x: 20 + dx, y: 481, class: 'sm' }, svg); t.textContent = text;
-  });
-  $('note-check').textContent = `Not to scale: the strict core is ${(100 * C.core / C.retrieved).toFixed(1)}% of the retrieved papers. The sample is random within groups (theme and animal group), so the shares above describe the sample and are not the share of the whole group. The ${fmt(L.adjusted_n || 0)} answers that were unclear or blank were settled by the author of the project.`;
+  const inSample = r => cell(r, true) + cell(r, false);
+  const uncounted = inSample('outside') + inSample('set_aside'), uncountedOn = cell('outside', true) + cell('set_aside', true);
+  const total = uncounted + inSample('counted');
+  $('check-sub').textContent = 'Claude read the papers; two IWRS reviewers checked a random sample.';
+  $('check-text').replaceChildren(
+    h('p', { text: `The broad search retrieved ${fmt(C.retrieved)} papers. A strict rule kept ${fmt(C.core)} of them, and Claude read the title and abstract of each one and counted ${fmt(C.counted)} as about invertebrate sentience or welfare.` }),
+    h('p', { text: `To check this, two IWRS reviewers read ${fmt(total)} papers drawn at random from the search and said whether each one is on topic. Of the ${fmt(inSample('counted'))} papers in that sample that we count, they judged ${fmt(cell('counted', true))} on topic. Of the ${fmt(uncounted)} papers in the sample that we do not count, they judged ${fmt(uncountedOn)} on topic, so the count leaves out some papers that are on topic.` }),
+    h('p', { text: `The sample is random within groups (theme and animal group), so these numbers describe the sample and not the whole search. The ${fmt(L.adjusted_n || 0)} answers that were unclear or blank were settled by the author of the project.` }));
 }
 
 function renderPapers() {

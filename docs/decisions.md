@@ -190,6 +190,9 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 ## 28 December 2026: Drosophila section
 - The workbook of IWRS has two more sheets, `Drosophila_Events` (25 talks and posters at fly-genetics and neuroscience conferences) and `Drosophila_Theses` (15 theses), all on nociception in *Drosophila* and all marked "Related". The author asked for them to have a section of their own. Step 8 reads them when they exist and writes them under `drosophila` in `site/events.js`; the page shows one chart per sheet (entries per year) and the list. They are not counted in the section above, and notes are not published. Some entries are posters that the template records as talks; the page says so.
 
+## 28 December 2026: the nested-squares figure is removed
+- The author asked to drop the figure of squares within squares and to explain the check more simply. The section "How the numbers were checked" is now three short paragraphs, with every number taken from `site/data.js` (`meta.check`): papers retrieved, kept by the strict rule and counted; the 140 read by the reviewers, how many they judged on topic among the counted and among the not counted; and the answers settled by the author. `sample_check_cells.csv` and `meta.check` stay, because the text uses them.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
