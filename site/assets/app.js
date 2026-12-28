@@ -441,33 +441,39 @@ function exampleEvents(year) {
 }
 
 function renderEvents() {
-  const year = partial || D.meta.last_year, yearText = partial ? `${year} so far` : String(year);
+  const year = partial || D.meta.last_year;
   let E = window.IWRS_EVENTS, mode = 'real';
   const sec = $('events');
   if (!E || !E.years) { mode = 'example'; E = exampleEvents(year); }
   sec.hidden = false;
-  $('t-events').textContent = `Talks, symposia, events and theses, ${yearText}`;
+  const y0 = Math.min(...E.years), y1 = Math.max(...E.years), whole = y0 === y1 ? String(y0) : `${y0}–${y1}`;
+  $('t-events').textContent = 'Talks, symposia, events and theses';
   const panels = [
     { title: 'Talks at major conferences', data: E.talks, keys: ['ESA annual meeting', 'International Congress of Entomology', 'Insects as Food and Feed (IAFF)', 'Other major conference', 'Not applicable'], rename: { 'Not applicable': 'Series not stated' } },
     { title: 'Symposia, workshops and panels at major conferences', data: E.sessions, keys: ['Symposium', 'Workshop', 'Panel'] },
     { title: 'Academic events of any kind', data: E.events, keys: ['Symposium', 'Workshop', 'Panel', 'Other event'] },
     { title: 'Theses', data: E.theses, keys: ['PhD', "Master's"] }];
-  const grid = $('events-grid'); grid.replaceChildren();
+  // first row: the whole period; second row: the last year
+  const periods = [{ grid: $('events-grid'), label: whole, test: () => true, sub: n => `${fmt(n)} in total` },
+                   { grid: $('events-grid2'), label: String(year), test: r => r.year === year, sub: n => `${fmt(n)} in ${year}` }];
   const jobs = [];
-  panels.forEach(p => {
-    const cats = p.keys.map((key, i) => ({ label: (p.rename || {})[key] || key, slot: i + 1,
-      value: p.data.filter(r => r.key === key && r.year === year).reduce((a, r) => a + r.n, 0) })).filter(c => c.value > 0);
-    const total = cats.reduce((a, c) => a + c.value, 0);
-    const host = h('div', { class: 'chart' });
-    grid.append(h('div', { class: 'panel' }, h('h3', { text: p.title }),
-      h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${fmt(total)} in ${yearText}` }),
-      total ? host : h('p', { class: 'empty', text: 'No entries yet.' })));
-    if (total) jobs.push(() => drawBars(host, { rows: cats.sort((a, b) => b.value - a.value).map(c => ({ key: c.label, label: c.label, short: c.label, value: c.value,
-        share: 100 * c.value / total, color: `var(--s${c.slot})`, dim: false })),
-      valueLabel: 'Entries', shareLabel: 'Share of this list',
-      aria: `${p.title} in ${yearText}: ${fmt(total)} in total.${mode === 'example' ? ' Example data, invented, not real.' : ''}` }));
+  periods.forEach(per => {
+    per.grid.replaceChildren();
+    panels.forEach(p => {
+      const cats = p.keys.map((key, i) => ({ label: (p.rename || {})[key] || key, slot: i + 1,
+        value: p.data.filter(r => r.key === key && per.test(r)).reduce((a, r) => a + r.n, 0) })).filter(c => c.value > 0);
+      const total = cats.reduce((a, c) => a + c.value, 0), title = `${p.title}, ${per.label}`;
+      const host = h('div', { class: 'chart' });
+      per.grid.append(h('div', { class: 'panel' }, h('h3', { text: title }),
+        h('p', { class: 'sub', text: `${mode === 'example' ? 'Example data: ' : ''}${per.sub(total)}` }),
+        total ? host : h('p', { class: 'empty', text: 'No entries yet.' })));
+      if (total) jobs.push(() => drawBars(host, { rows: cats.sort((a, b) => b.value - a.value).map(c => ({ key: c.label, label: c.label, short: c.label, value: c.value,
+          share: 100 * c.value / total, color: `var(--s${c.slot})`, dim: false })),
+        valueLabel: 'Entries', shareLabel: 'Share of this list',
+        aria: `${title}: ${fmt(total)} in total.${mode === 'example' ? ' Example data, invented, not real.' : ''}` }));
+    });
   });
-  jobs.forEach(f => f());                       // measured now, when the grid has its final columns
+  jobs.forEach(f => f());                       // measured now, when the grids have their final columns
   sec.classList.toggle('example', mode === 'example');
   if (mode === 'example') {
     $('s-events').textContent = `IN PREPARATION. IWRS is compiling the list of talks, symposia, workshops, events and theses of ${year}. The numbers below are invented to show how this section will look. They are not real data.`;
@@ -477,14 +483,13 @@ function renderEvents() {
   }
   document.querySelector('#events .table-view').hidden = false;
   const asOf = new Date(E.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  $('s-events').textContent = `Entries of ${year} compiled by IWRS, as of ${asOf}. Only items on invertebrate welfare or sentience are counted. This section does not change with the filters above.`;
-  $('note-events').textContent = 'These numbers come from a curated list, not from a database: they are a minimum, because items that nobody reported are missing.';
-  const items = (E.items || []).filter(it => it.year === year).sort((a, b) => a.title.localeCompare(b.title));
-  $('table-events').replaceChildren(table(['Year', 'Type', 'Event or institution', 'Title'], items.map(it => [it.year, it.type, it.name, it.title]))
-  );
+  $('s-events').textContent = `Entries of ${whole} compiled by IWRS, as of ${asOf}: first the whole period, then ${year}. Only items on invertebrate welfare or sentience are counted. This section does not change with the filters above.`;
+  $('note-events').textContent = 'These numbers come from a curated list, not from a database: they are a minimum, because items that nobody reported are missing. The list below also has the entries on related topics (pain, cognition, ethics), which are not counted.';
+  const items = (E.items || []).slice().sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+  $('table-events').replaceChildren(table(['Year', 'Type', 'Event or institution', 'Title', 'Topic'], items.map(it => [it.year, it.type, it.name, it.title, it.topic.replace(/ \(.*\)$/, '')])));
   // titles become links when the entry has a public address
   [...$('table-events').querySelectorAll('tbody tr')].forEach((tr, i) => { const u = items[i].url;
-    if (u && /^https?:\/\//.test(u)) { const td = tr.lastElementChild, a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
+    if (u && /^https?:\/\//.test(u)) { const td = tr.children[3], a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
 }
 
 /* The Drosophila sheets of IWRS: a separate list, kept apart from the counts of the events section */
