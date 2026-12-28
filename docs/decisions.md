@@ -187,6 +187,9 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 ## 28 December 2026: events and theses loaded
 - IWRS sent the filled template (146 events, 21 theses; sheets `Events` and `Theses`; the two `Drosophila_` sheets are not read). Step 8 counts 9 talks and 9 symposia, workshops and panels at major conferences, 37 academic events of any kind and 8 theses, on topic, 2016 to 2026. Checked by hand against the sheet: same totals. 47 events and 13 theses marked "Related" stay in the list and are not counted. The template file stays out of git (`*.xlsx`).
 
+## 28 December 2026: Drosophila section
+- The workbook of IWRS has two more sheets, `Drosophila_Events` (25 talks and posters at fly-genetics and neuroscience conferences) and `Drosophila_Theses` (15 theses), all on nociception in *Drosophila* and all marked "Related". The author asked for them to have a section of their own. Step 8 reads them when they exist and writes them under `drosophila` in `site/events.js`; the page shows one chart per sheet (entries per year) and the list. They are not counted in the section above, and notes are not published. Some entries are posters that the template records as talks; the page says so.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.

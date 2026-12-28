@@ -16,11 +16,18 @@ THESIS_REQUIRED <- c("degree", "year", "country", "institution", "title", "topic
 ON_TOPIC <- c("Welfare", "Sentience", "Welfare and sentience")      # "Related" rows are kept but not counted
 
 # Reads sheets "Events" and "Theses" of the xlsx (or events.csv and theses.csv in a folder).
-read_events_file <- function(path) {
+# With prefix = "Drosophila_" it reads the sheets "Drosophila_Events" and "Drosophila_Theses" (or
+# drosophila_events.csv and drosophila_theses.csv), and returns NULL when they are not there.
+read_events_file <- function(path, prefix = "") {
+  if (nzchar(prefix) && file.exists(path)) {
+    have <- if (dir.exists(path)) file.exists(file.path(path, paste0(tolower(prefix), c("events.csv", "theses.csv"))))
+            else paste0(prefix, c("Events", "Theses")) %in% readxl::excel_sheets(path)
+    if (!all(have)) return(NULL)
+  }
   rd <- function(sheet, csv) {
-    if (dir.exists(path)) return(utils::read.csv(file.path(path, csv), stringsAsFactors = FALSE, check.names = FALSE, encoding = "UTF-8", colClasses = "character"))
+    if (dir.exists(path)) return(utils::read.csv(file.path(path, paste0(tolower(prefix), csv)), stringsAsFactors = FALSE, check.names = FALSE, encoding = "UTF-8", colClasses = "character"))
     if (!requireNamespace("readxl", quietly = TRUE)) stop("Install readxl: install.packages(\"readxl\")", call. = FALSE)
-    as.data.frame(readxl::read_excel(path, sheet = sheet, col_types = "text"), stringsAsFactors = FALSE)
+    as.data.frame(readxl::read_excel(path, sheet = paste0(prefix, sheet), col_types = "text"), stringsAsFactors = FALSE)
   }
   if (!file.exists(path)) stop("File not found: ", path, "\nSave the filled template there (see data/templates/).", call. = FALSE)
   list(events = rd("Events", "events.csv"), theses = rd("Theses", "theses.csv"))
@@ -58,10 +65,10 @@ check_sheet <- function(df, sheet, required, lists, years, this_year) {
   list(rows = df[ok, , drop = FALSE], problems = prob)
 }
 
-check_events <- function(raw, this_year = as.integer(format(Sys.Date(), "%Y"))) {
+check_events <- function(raw, this_year = as.integer(format(Sys.Date(), "%Y")), prefix = "") {
   l <- events_lists()
-  e <- check_sheet(raw$events, "Events", EVENT_REQUIRED, l, NULL, this_year)
-  t <- check_sheet(raw$theses, "Theses", THESIS_REQUIRED, l, NULL, this_year)
+  e <- check_sheet(raw$events, paste0(prefix, "Events"), EVENT_REQUIRED, l, NULL, this_year)
+  t <- check_sheet(raw$theses, paste0(prefix, "Theses"), THESIS_REQUIRED, l, NULL, this_year)
   ev <- e$rows; th <- t$rows; prob <- rbind(e$problems, t$problems)
   warn <- function(df, sheet, key) {
     d <- which(duplicated(df[key]) | duplicated(df[key], fromLast = TRUE))
@@ -69,12 +76,12 @@ check_events <- function(raw, this_year = as.integer(format(Sys.Date(), "%Y"))) 
         message = "same entry appears more than once: keep one", severity = "warning", stringsAsFactors = FALSE)
   }
   if (nrow(ev)) {
-    warn(ev, "Events", c("item_type", "year", "event_name", "title"))
+    warn(ev, paste0(prefix, "Events"), c("item_type", "year", "event_name", "title"))
     bad <- ev$venue_type == "Major conference" & ev$event_series == "Not applicable" & !is.na(ev$event_series)
-    if (any(bad)) prob[nrow(prob) + seq_len(sum(bad)), ] <- data.frame(sheet = "Events", row = ev$.row[bad], column = "event_series",
+    if (any(bad)) prob[nrow(prob) + seq_len(sum(bad)), ] <- data.frame(sheet = paste0(prefix, "Events"), row = ev$.row[bad], column = "event_series",
       message = "a major conference should name its series (or 'Other major conference')", severity = "warning", stringsAsFactors = FALSE)
   }
-  if (nrow(th)) warn(th, "Theses", c("degree", "year", "institution", "title"))
+  if (nrow(th)) warn(th, paste0(prefix, "Theses"), c("degree", "year", "institution", "title"))
   list(events = ev, theses = th, problems = prob)
 }
 
@@ -94,7 +101,18 @@ events_counts <- function(chk, years) {
        related = c(events = sum(!chk$events$topic %in% ON_TOPIC), theses = sum(!chk$theses$topic %in% ON_TOPIC)))
 }
 
-write_events_data <- function(chk, counts, years, path = "site/events.js", as_of = format(Sys.Date())) {
+# The Drosophila sheets are a separate list that IWRS keeps apart: every row is counted, whatever its topic
+# (they are all "Related"), per year, by item type (events) and by degree (theses). They never enter the counts above.
+fly_counts <- function(chk, years) {
+  l <- events_lists()
+  by <- function(d, key, levels) {
+    tb <- as.data.frame(table(year = factor(d$year, levels = years), key = factor(d[[key]], levels = levels)), stringsAsFactors = FALSE)
+    data.frame(year = as.integer(as.character(tb$year)), key = tb$key, n = tb$Freq, stringsAsFactors = FALSE)
+  }
+  list(events = by(chk$events, "item_type", l$item_type), theses = by(chk$theses, "degree", l$degree))
+}
+
+write_events_data <- function(chk, counts, years, path = "site/events.js", as_of = format(Sys.Date()), fly = NULL, fly_chk = NULL) {
   pub <- function(d) lapply(seq_len(nrow(d)), function(i) list(year = d$year[i], key = d$key[i], n = d$n[i]))
   keep_url <- function(u) {                              # a link only if there is one and it is a web address
     if (is.null(u) || length(u) != 1 || is.na(u)) return(NULL)
@@ -104,8 +122,13 @@ write_events_data <- function(chk, counts, years, path = "site/events.js", as_of
       list(kind = "event", year = r$year, type = r$item_type, name = r$event_name, title = r$title, topic = r$topic, url = keep_url(r$source_url)) }),
     lapply(seq_len(nrow(chk$theses)), function(i) { r <- chk$theses[i, ]
       list(kind = "thesis", year = r$year, type = r$degree, name = r$institution, title = r$title, topic = r$topic, url = keep_url(r$repository_url)) }))
+  mk_items <- function(chk) c(lapply(seq_len(nrow(chk$events)), function(i) { r <- chk$events[i, ]
+      list(kind = "event", year = r$year, type = r$item_type, name = r$event_name, title = r$title, topic = r$topic, url = keep_url(r$source_url)) }),
+    lapply(seq_len(nrow(chk$theses)), function(i) { r <- chk$theses[i, ]
+      list(kind = "thesis", year = r$year, type = r$degree, name = r$institution, title = r$title, topic = r$topic, url = keep_url(r$repository_url)) }))
   out <- list(as_of = as_of, years = years, talks = pub(counts$talks), sessions = pub(counts$sessions), events = pub(counts$events),
               theses = pub(counts$theses), items = items)
+  if (!is.null(fly)) out$drosophila <- list(events = pub(fly$events), theses = pub(fly$theses), items = mk_items(fly_chk))
   json <- jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", digits = NA)
   writeLines(paste0("// Generated by scripts/08_build_events_data.R from the template filled by IWRS. Do not edit by hand.\n",
                     "window.IWRS_EVENTS = ", json, ";"), path, useBytes = TRUE)

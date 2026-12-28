@@ -487,6 +487,31 @@ function renderEvents() {
     if (u && /^https?:\/\//.test(u)) { const td = tr.lastElementChild, a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
 }
 
+/* The Drosophila sheets of IWRS: a separate list, kept apart from the counts of the events section */
+function renderDrosophila() {
+  const F = window.IWRS_EVENTS && window.IWRS_EVENTS.drosophila, sec = $('drosophila');
+  if (!F) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const years = window.IWRS_EVENTS.years, grid = $('drosophila-grid'); grid.replaceChildren();
+  const perYear = d => years.map(y => ({ label: String(y), value: d.filter(r => r.year === y).reduce((a, r) => a + r.n, 0) }));
+  const panels = [{ title: 'Talks and posters at conferences', data: F.events, unit: 'Entries', color: 'var(--s1)' },
+                  { title: 'Theses', data: F.theses, unit: 'Theses', color: 'var(--s2)' }];
+  const jobs = [];
+  panels.forEach(p => {
+    const rows = perYear(p.data), total = rows.reduce((a, r) => a + r.value, 0), host = h('div', { class: 'chart' });
+    grid.append(h('div', { class: 'panel' }, h('h3', { text: p.title }), h('p', { class: 'sub', text: `${fmt(total)} in ${years[0]}–${years[years.length - 1]}` }), host));
+    jobs.push(() => drawColumns(host, { rows, unit: p.unit, color: p.color, aria: `${p.title} per year, ${years[0]} to ${years[years.length - 1]}: ${fmt(total)} in total.` }));
+  });
+  jobs.forEach(f => f());
+  const asOf = new Date(window.IWRS_EVENTS.as_of + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  $('s-drosophila').textContent = `A separate list that IWRS keeps for research on nociception in the fruit fly Drosophila, as of ${asOf}. These entries are not counted in the section above, and they do not change with the filters.`;
+  $('note-drosophila').textContent = 'Curated list, not a database: a minimum, because items that nobody reported are missing, so a year with 0 may be a year nobody reported. Some entries are posters, which the template records as talks.';
+  const items = (F.items || []).slice().sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+  $('table-drosophila').replaceChildren(table(['Year', 'Type', 'Event or institution', 'Title'], items.map(it => [it.year, it.type, it.name, it.title])));
+  [...$('table-drosophila').querySelectorAll('tbody tr')].forEach((tr, i) => { const u = items[i].url;
+    if (u && /^https?:\/\//.test(u)) { const td = tr.lastElementChild, a = h('a', { href: u, rel: 'noopener', target: '_blank' }); a.textContent = td.textContent; td.replaceChildren(a); } });
+}
+
 /* vertical columns: rows of {label, value}; the label sits on the x axis */
 function drawColumns(host, o) {
   host.replaceChildren();
@@ -647,7 +672,7 @@ async function saveChartImage(chartEl) {
   const col = n => root.getPropertyValue(n).trim();
   const pad = 24, W = Math.max(cw, 520) + 2 * pad, tw = W - 2 * pad;
   // a chart inside a panel (events, awards) is saved with its own title, subtitle and legend; the sections that do not follow the filters say no filters
-  const panel = chartEl.closest('.panel'), fixed = ['events', 'awards', 'check'].includes(sec.id);
+  const panel = chartEl.closest('.panel'), fixed = ['events', 'drosophila', 'awards', 'check'].includes(sec.id);
   const title = ((panel && panel.querySelector('h3')) || sec.querySelector('h2') || {}).textContent || '', sub = ((panel && panel.querySelector('.sub')) || sec.querySelector('.sub') || {}).textContent || '';
   const noteEl = [...sec.querySelectorAll('.note')].find(n => n.textContent.trim() && !n.closest('[hidden]'));
   const legend = [...(panel || sec).querySelectorAll('.legend li')].map(li => {
@@ -676,6 +701,7 @@ async function saveChartImage(chartEl) {
   const foot = sec.id === 'members'
     ? `Source: IWRS membership applications, as of ${memAsOf}. Only counts are shown; a country with fewer than 5 members in a view has no number.`
     : sec.id === 'awards' ? `Source: awards tracking sheet of IWRS, as of ${dfmt(window.IWRS_AWARDS.as_of)}. Counts only: no names or amounts.`
+    : sec.id === 'drosophila' ? `Source: entries compiled by IWRS, as of ${dfmt(window.IWRS_EVENTS.as_of)}. Kept apart from the counts of the events section.`
     : sec.id === 'events' ? (window.IWRS_EVENTS && window.IWRS_EVENTS.years ? `Source: entries compiled by IWRS, as of ${dfmt(window.IWRS_EVENTS.as_of)}.` : 'Example data, invented, not real.')
     : sec.id === 'check' ? `Source: OpenAlex records read by Claude and by two IWRS reviewers, queried on ${runDate}.`
     : `Source: OpenAlex, queried on ${runDate}.` + (D.meta.labels && !D.meta.labels.agreement_measured ? ' Preliminary figures.' : '');
@@ -913,6 +939,7 @@ function renderPapers() {
 
   render();
   renderEvents();
+  renderDrosophila();
   renderAwards();
   drawCheck();
   drawMembers();

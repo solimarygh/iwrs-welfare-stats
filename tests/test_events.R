@@ -53,3 +53,18 @@ stopifnot(!any(grepl("@", readLines(tmp))), !"notes" %in% unlist(lapply(j$items,
 bad <- check_events(list(events = ev[, setdiff(names(ev), "title")], theses = th), 2026)
 stopifnot(any(bad$problems$column == "title" & is.na(bad$problems$row)))
 cat("test_events.R: all checks passed\n")
+
+# The Drosophila sheets: a separate list. Every row is counted, whatever its topic, and they stay out of the main counts.
+stopifnot(is.null(read_events_file(d, prefix = "Drosophila_")))        # no such sheets: the section is simply absent
+fe <- data.frame(item_type = c("Talk", "Talk", "Talk"), year = c("2018", "2018", "2020"), event_name = "Fly meeting",
+  venue_type = "Other conference", event_series = "Not applicable", title = c("A", "B", "C"),
+  topic = "Related (pain, cognition, ethics, ...)", notes = NA, stringsAsFactors = FALSE)
+ft <- data.frame(degree = c("PhD", "Master's"), year = c("2019", "2019"), country = "United States", institution = "Univ F",
+  title = c("T1", "T2"), topic = "Related (pain, cognition, ethics, ...)", notes = NA, stringsAsFactors = FALSE)
+utils::write.csv(fe, file.path(d, "drosophila_events.csv"), row.names = FALSE); utils::write.csv(ft, file.path(d, "drosophila_theses.csv"), row.names = FALSE)
+cf <- check_events(read_events_file(d, prefix = "Drosophila_"), this_year = 2026, prefix = "Drosophila_")
+stopifnot(nrow(cf$problems) == 0, nrow(cf$events) == 3, nrow(cf$theses) == 2)
+fc <- fly_counts(cf, 2016:2026)
+stopifnot(sum(fc$events$n) == 3, fc$events$n[fc$events$year == 2018 & fc$events$key == "Talk"] == 2,
+          sum(fc$theses$n) == 2, fc$theses$n[fc$theses$year == 2019 & fc$theses$key == "PhD"] == 1)
+cat("test_events.R (Drosophila sheets): all checks passed\n")
