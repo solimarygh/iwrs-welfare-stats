@@ -184,9 +184,12 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 - No label changes: both papers were already 0. The rule is now stated in `docs/labeling_guide.md`.
 - Applied the rule to the one counted humanities paper: the 2017 literary study of lobster pain in Beckett's "Dante and the Lobster" (Claude had 1, medium confidence) became 0 by decision of the author. It is in `data/validation/doubtful_resolved.csv` although Claude was not unsure of it; step 16 counts it apart (`corrected_by_person`), so the page still says that a person decided the 42 papers where Claude was unsure. Counted papers: 492 to 491 (core 358, indirect 134 to 133; 2017 loses one).
 
+## 28 December 2026: events and theses loaded
+- IWRS sent the filled template (146 events, 21 theses; sheets `Events` and `Theses`; the two `Drosophila_` sheets are not read). Step 8 counts 9 talks and 9 symposia, workshops and panels at major conferences, 37 academic events of any kind and 8 theses, on topic, 2016 to 2026. Checked by hand against the sheet: same totals. 47 events and 13 theses marked "Related" stay in the list and are not counted. The template file stays out of git (`*.xlsx`).
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
 - Fresh validation sample.
-- IWRS to fill in the events and theses template.
+- IWRS to confirm two counted theses whose year or institution is not checked (2017, Queen's University Belfast; 2023, Queen Mary University of London) and the 9 theses marked speculative in the template (all "Related", so not counted).
 - Study-type ratio (conceptual vs empirical) is deferred.
