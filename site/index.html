@@ -38,6 +38,7 @@
 </section>
 </div>
 
+<div class="filtered">
 <div class="filters" role="region" aria-label="Filters">
   <div class="wrap filters-inner">
     <label class="field">
@@ -52,7 +53,7 @@
   </div>
 </div>
 
-<main id="main" class="wrap">
+  <main id="main" class="wrap">
 
   <section class="hero-row" aria-label="Headline figures">
     <div class="card hero">
@@ -130,6 +131,11 @@
     <button type="button" class="more" id="p-more" hidden>Show more</button>
     <p class="note" id="note-papers">The list follows the animal group chosen above. Each title links to the paper through its DOI. Abstracts are not reproduced here: they belong to the publishers.</p>
   </section>
+
+  </main>
+</div>
+
+<div class="wrap rest">
 
   <section class="card chart-card" id="events" aria-labelledby="t-events" hidden>
     <header class="card-head">
@@ -225,7 +231,7 @@
     </ul>
   </section>
 
-</main>
+</div>
 
 <footer class="foot wrap">
   <p>Data: OpenAlex. Code and search terms: <a href="https://github.com/solimarygh/iwrs-welfare-stats">github.com/solimarygh/iwrs-welfare-stats</a>. Rebuild the data with <code>scripts/05_build_site_data.R</code>.</p>

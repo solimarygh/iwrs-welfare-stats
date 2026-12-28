@@ -104,6 +104,8 @@ select { font: inherit; font-size: 15px; padding: 8px 34px 8px 12px; border-radi
 /* Cards */
 main { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }   /* minmax(0, ...) lets wide content shrink instead of widening the page */
 main.wrap { padding-top: 28px; padding-bottom: 8px; }
+/* the filters stay on screen only while the sections that follow them are in view (a sticky bar stays inside its parent) */
+.rest { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); padding-top: 12px; padding-bottom: 8px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
 @media (min-width: 720px) { .card { padding: 28px; } }
 h2 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
