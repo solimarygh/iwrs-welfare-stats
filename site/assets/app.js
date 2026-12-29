@@ -359,7 +359,7 @@ function drawMembers() {
 
   function paint() {
     const cur = current(), byId = new Map(cur.countries.map(c => [c.iso3, c])), nC = cur.countries.length;
-    $('s-members').textContent = `As of ${asOf}. A country with fewer than ${min} members in a view is shown without a number, and a term is listed only if at least ${min} members state it. ` +
+    $('s-members').textContent = `By the end of ${M.as_of.slice(0, 4)}, IWRS has ${fmt(M.total)} members${M.located < M.total ? `, ${fmt(M.located)} of them with a country we could place on the map` : ''}. A country with fewer than ${min} members in a view is shown without a number, and a term is listed only if at least ${min} members state it. ` +
       'This section has its own filters and does not change with the ones above.';
     const ms = $('member-stats'); ms.replaceChildren(h('strong', { text: fmt(cur.total) }),
       h('span', { text: sel.facet === 'all' ? ' members in ' : ` members listed ${cur.who}, in ` }), h('strong', { text: String(nC) }), h('span', { text: nC === 1 ? ' country' : ' countries' }));
@@ -390,6 +390,20 @@ function drawMembers() {
     const rows = [...cur.countries].sort((a, b) => (b.n ?? -1) - (a.n ?? -1) || (names.get(a.iso3) || '').localeCompare(names.get(b.iso3) || ''));
     $('table-members').replaceChildren(table(['Country', 'Members'], rows.map(c =>
       [(names.get(c.iso3) || c.iso3) + (drawn.has(c.iso3) ? '' : ' (too small to draw)'), c.n == null ? `fewer than ${min}` : fmt(c.n)])));
+  }
+
+  // grouped tables: members by group (all the groups at a glance) and, as a download, by country and group
+  if (facets.length) {
+    $('grouped-members').hidden = false;
+    const groupRows = [['All members', 'All members', fmt(M.total)], ...facets.flatMap(([, f]) => f.terms.slice().sort((a, b) => b.total - a.total).map(t => [f.label, cap(t.term), fmt(t.total)]))];
+    $('table-members-groups').replaceChildren(h('p', { class: 'sub', text: `A group is listed only if at least ${min} members belong to it. Discipline, taxonomic expertise, research interest and species are written freely, and one member can state several groups, so the numbers of those kinds do not add up to the number of members.` }),
+      table(['Kind of group', 'Group', 'Members'], groupRows));
+    const countryRows = [['Kind of group', 'Group', 'Country', 'Members'],
+      ...M.countries.map(c => ['All members', 'All members', c.name, c.n == null ? `fewer than ${min}` : c.n]),
+      ...facets.flatMap(([, f]) => f.terms.flatMap(t => t.countries.map(c => [f.label, cap(t.term), names.get(c.iso3) || c.iso3, c.n == null ? `fewer than ${min}` : c.n])))];
+    const b = h('button', { type: 'button', class: 'dl', text: 'Download members by country and group (CSV)' });
+    b.addEventListener('click', () => saveCsv('iwrs_members_by_country_and_group.csv', countryRows));
+    $('grouped-members').querySelector('summary').after(b);
   }
 
   // filters: which expertise to show, then which term
@@ -657,7 +671,9 @@ function addCsvButtons() {
     const b = h('button', { type: 'button', class: 'dl', text: 'Download as CSV' });
     b.addEventListener('click', () => {
       const rows = []; d.querySelectorAll('table').forEach((t, i) => { if (i) rows.push([]); rows.push(...tableRows(t)); });
-      saveCsv(`iwrs_${((d.closest('section') || {}).id || 'table').replace(/^sec-/, '')}_${st.taxon}.csv`.toLowerCase(), rows);
+      const id = ((d.closest('section') || {}).id || 'table').replace(/^sec-/, '');
+      // the sections that do not follow the taxon filter do not carry it in the file name
+      saveCsv((['members', 'events', 'drosophila', 'awards', 'check'].includes(id) ? `iwrs_${id}_${d.id === 'grouped-members' ? 'by_group' : 'table'}.csv` : `iwrs_${id}_${st.taxon}.csv`).toLowerCase(), rows);
     });
     d.querySelector('summary').after(b);
   });
