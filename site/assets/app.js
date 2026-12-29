@@ -803,10 +803,18 @@ function drawCheck() {
   const uncounted = inSample('outside') + inSample('set_aside'), uncountedOn = cell('outside', true) + cell('set_aside', true);
   const total = uncounted + inSample('counted');
   $('check-sub').textContent = 'Claude read the papers; two IWRS reviewers checked a random sample.';
+  const low = L.doubtful_pending + L.resolved_by_person;
+  const lowText = !low ? '' : L.doubtful_pending === 0 ? ` A person decided the ${fmt(low)} papers where Claude was unsure.`
+    : L.resolved_by_person ? ` A person has decided ${fmt(L.resolved_by_person)} of the ${fmt(low)} papers where Claude was unsure, and a person will decide the rest.`
+    : ` A person will decide the ${fmt(low)} papers where Claude was unsure.`;
+  const reviewers = L.agree_n
+    ? `Two IWRS reviewers labelled a random sample of ${fmt(L.sample_n)} papers drawn from the search. For ${fmt(L.agree_n)} of them the reviewers gave a clear answer${L.adjusted_n ? ` (${fmt(L.adjusted_n)} of these were unclear or blank answers that the author of the project settled afterwards)` : ''}, and their labels and Claude's agreed on ${L.agree_pct}% (kappa ${Number(L.kappa).toFixed(2)}, the agreement left once the part expected by chance is removed). Of the ${fmt(L.found_n)} papers the reviewers put on topic, Claude put ${fmt(L.found_k)} on topic. Of the ${fmt(L.claim_n)} papers Claude put on topic, ${fmt(L.claim_k)} were on topic for the reviewers.`
+    : `Two IWRS reviewers labelled a random sample of ${fmt(total)} papers drawn from the search.`;
   $('check-text').replaceChildren(
-    h('p', { text: `The broad search retrieved ${fmt(C.retrieved)} papers. A strict rule kept ${fmt(C.core)} of them, and Claude read the title and abstract of each one and counted ${fmt(C.counted)} as about invertebrate sentience or welfare.` }),
-    h('p', { text: `To check this, two IWRS reviewers read ${fmt(total)} papers drawn at random from the search and said whether each one is on topic. Of the ${fmt(inSample('counted'))} papers in that sample that we count, they judged ${fmt(cell('counted', true))} on topic. Of the ${fmt(uncounted)} papers in the sample that we do not count, they judged ${fmt(uncountedOn)} on topic, so the count leaves out some papers that are on topic.` }),
-    h('p', { text: `The sample is random within groups (theme and animal group), so these numbers describe the sample and not the whole search. The ${fmt(L.adjusted_n || 0)} answers that were unclear or blank were settled by the author of the project.` }));
+    h('p', { text: `The broad search retrieved ${fmt(C.retrieved)} papers. A strict rule kept ${fmt(C.core)} of them. Claude read the title and abstract of each one, against the labelling guide of the project, and counted ${fmt(C.counted)} as about invertebrate sentience, emotion, consciousness, welfare or pain. It set aside the rest, mostly papers on human welfare, venom pharmacology, clinical cases and production studies.${lowText}` }),
+    h('p', { text: reviewers }),
+    h('p', { text: `Taking the papers that we finally count, the reviewers judged ${fmt(cell('counted', true))} of the ${fmt(inSample('counted'))} in the sample on topic. Of the ${fmt(uncounted)} papers in the sample that we do not count, they judged ${fmt(uncountedOn)} on topic, so the count leaves out some papers that are on topic.` }),
+    h('p', { text: 'The sample is random within groups (theme and animal group), so these numbers describe the sample and not the whole search. Treat each number as an approximation.' }));
 }
 
 function renderPapers() {
@@ -871,13 +879,6 @@ function renderPapers() {
   if (L) {
     const fmt = n => n.toLocaleString('en-GB');
     const low = L.doubtful_pending + L.resolved_by_person;
-    const lowText = !low ? '' : L.doubtful_pending === 0 ? ` A person decided the ${fmt(low)} papers where Claude was unsure.`
-      : L.resolved_by_person ? ` A person has decided ${fmt(L.resolved_by_person)} of the ${fmt(low)} papers where Claude was unsure, and a person will decide the rest.`
-      : ` A person will decide the ${fmt(low)} papers where Claude was unsure.`;
-    const meas = L.agreement_measured && L.agree_n
-      ? ` Two IWRS reviewers labelled a random sample of ${fmt(L.sample_n)} papers. For ${fmt(L.agree_n)} of them the reviewers gave a clear answer${L.adjusted_n ? ` (${fmt(L.adjusted_n)} of these were unclear or blank answers that the author of the project settled afterwards)` : ''}, and their labels and Claude's agreed on ${L.agree_pct}% (kappa ${Number(L.kappa).toFixed(2)}). Of the ${fmt(L.found_n)} papers the reviewers put on topic, Claude put ${fmt(L.found_k)} on topic; of the ${fmt(L.claim_n)} papers Claude put on topic, ${fmt(L.claim_k)} were on topic for the reviewers.`
-      : ' The agreement with a person reading the same papers has not been measured yet: it will be checked on a random sample.';
-    $('notice-text').innerHTML = `<strong>${L.agreement_measured ? 'How these numbers were checked.' : 'Preliminary.'}</strong> The broad search and the strict rule retrieved ${fmt(L.total)} papers. Each was then read by Claude (title and abstract, against the labelling guide of the project), which kept ${fmt(L.kept)} as about the animals' sentience, emotion, consciousness, welfare or pain, and set aside the rest (mostly human welfare, venom pharmacology, clinical cases and production studies).${lowText}${meas} ${L.agreement_measured ? 'Treat each number as an approximation.' : 'Until then, treat each number as an approximation.'}`;
     $('m-labels').hidden = false;
     const lowLabels = !low ? '' : L.doubtful_pending === 0 ? ` ${fmt(low)} labels had low confidence, and a person decided all of them.`
       : L.resolved_by_person ? ` ${fmt(low)} labels have low confidence; a person has decided ${fmt(L.resolved_by_person)} of them so far, and the rest keep their label.`

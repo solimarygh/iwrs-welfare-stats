@@ -197,6 +197,9 @@ consciousness 44%, affect_emotion 25%, sentience 94%. Optimistic: the filters we
 - Requested by the author: (1) Papers and journals, with the filters, the headline figures, the list of papers and the downloads; (2) Awards, events and theses, with the Drosophila list; (3) Members map; (4) How the numbers were made, with the check of the reading. The filter bar belongs to the first tab only, so it cannot cover other sections.
 - The address keeps the tab with the filters (`#tab=events&taxon=...&range=...`). Every tab is drawn once while visible, then hidden; after a change of window width, a tab is redrawn when it is opened. The page still opens from the disk, so the zipped `site/` folder works.
 
+## 29 December 2026: the notice under the title is removed
+- The box "How these numbers were checked" under the title is gone. What only it said now sits in the section of the same name (tab 4): the labelling guide, what Claude set aside, the papers that a person decided, the agreement with the reviewers (per cent, kappa, the 58 and 51 papers on topic) and the explanation of kappa. All the numbers come from `site/data.js`.
+
 ## Open
 - Final list of excluded fields, after reading `04b`.
 - Result of rule C on the labelled sample.
