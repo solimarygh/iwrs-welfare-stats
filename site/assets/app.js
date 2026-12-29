@@ -342,7 +342,7 @@ function drawMembers() {
   const bands = [{ test: n => n == null, label: `Fewer than ${min}`, slot: 1 },
     ...br.map((lo, i) => { const hi = br[i + 1];
       return { test: n => n != null && n >= lo && (hi == null || n < hi),
-               label: hi == null ? `${lo} or more` : (hi - 1 === lo ? `${lo}` : `${lo}\u2013${hi - 1}`), slot: i + 2 }; })];
+               label: hi == null ? `${lo} or more` : (hi - 1 === lo ? `${lo}` : `${lo}\u2013${hi - 1}`), lo, slot: i + 2 }; })];
   const bandOf = n => bands.find(b => b.test(n));
   const names = new Map(M.countries.map(c => [c.iso3, c.name]));
   const facets = Object.entries(M.facets || {}).filter(([, f]) => f.terms && f.terms.length);
@@ -383,8 +383,10 @@ function drawMembers() {
         path.addEventListener('blur', () => tip.hide());
       }
     });
-    $('legend-map').replaceChildren(...bands.filter(b => cur.countries.some(c => b.test(c.n)))
-      .map(b => h('li', {}, h('span', {}, h('span', { class: 'sw', style: `--c:var(--m${b.slot})` }), b.label))));
+    // the highest class on the map is written "N or more": "10\u201324" would suggest a country with up to 24 members when the largest has 11
+    const used = bands.filter(b => cur.countries.some(c => b.test(c.n)));
+    $('legend-map').replaceChildren(...used
+      .map((b, i) => h('li', {}, h('span', {}, h('span', { class: 'sw', style: `--c:var(--m${b.slot})` }), i === used.length - 1 && b.lo != null ? `${b.lo} or more` : b.label))));
     const rows = [...cur.countries].sort((a, b) => (b.n ?? -1) - (a.n ?? -1) || (names.get(a.iso3) || '').localeCompare(names.get(b.iso3) || ''));
     $('table-members').replaceChildren(table(['Country', 'Members'], rows.map(c =>
       [(names.get(c.iso3) || c.iso3) + (drawn.has(c.iso3) ? '' : ' (too small to draw)'), c.n == null ? `fewer than ${min}` : fmt(c.n)])));
